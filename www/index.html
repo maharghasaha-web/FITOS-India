@@ -57,6 +57,84 @@
   <!-- Toast Notification -->
   <div id="toast" class="fixed top-4 right-4 z-50 hidden max-w-sm rounded-xl bg-teal-600 px-4 py-3 text-sm font-medium text-white shadow-xl transition-all"></div>
 
+  <!-- First-Time Account Creation Overlay (Shown when no account exists) -->
+  <div id="onboardingOverlay" class="fixed inset-0 z-[60] hidden items-center justify-center bg-[#060911]/95 p-4 backdrop-blur-md overflow-y-auto">
+    <div class="w-full max-w-lg rounded-2xl border border-slate-700/90 bg-slate-900 p-5 sm:p-6 shadow-2xl my-auto">
+      <div class="flex items-center gap-3">
+        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-teal-400 to-emerald-600 text-lg font-extrabold text-slate-950 shadow-lg">F</div>
+        <div>
+          <h1 class="text-lg font-extrabold text-white">Welcome to FitOS India</h1>
+          <p class="text-xs text-slate-400">Create your personal account to unlock customized workouts, AI Trainer &amp; nutrition targets.</p>
+        </div>
+      </div>
+
+      <form id="onboardingForm" class="mt-5 space-y-3">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label for="obName" class="block text-xs font-medium text-slate-300">Full Name</label>
+            <input id="obName" type="text" required placeholder="Enter your name" class="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-teal-400 focus:outline-none" />
+          </div>
+          <div>
+            <label for="obEmail" class="block text-xs font-medium text-slate-300">Email</label>
+            <input id="obEmail" type="email" required placeholder="you@example.com" class="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-teal-400 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label for="obAge" class="block text-xs font-medium text-slate-300">Age</label>
+            <input id="obAge" type="number" min="13" max="90" value="25" required class="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-teal-400 focus:outline-none" />
+          </div>
+          <div>
+            <label for="obWeight" class="block text-xs font-medium text-slate-300">Weight (kg)</label>
+            <input id="obWeight" type="number" step="0.5" min="30" max="220" value="72" required class="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-teal-400 focus:outline-none" />
+          </div>
+          <div>
+            <label for="obHeight" class="block text-xs font-medium text-slate-300">Height (cm)</label>
+            <input id="obHeight" type="number" min="120" max="230" value="173" required class="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-teal-400 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label for="obGender" class="block text-xs font-medium text-slate-300">Gender</label>
+            <select id="obGender" class="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 text-sm text-white focus:border-teal-400 focus:outline-none">
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+            </select>
+          </div>
+          <div>
+            <label for="obDiet" class="block text-xs font-medium text-slate-300">Diet</label>
+            <select id="obDiet" class="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 text-sm text-white focus:border-teal-400 focus:outline-none">
+              <option value="nonveg">Non-Veg</option>
+              <option value="veg">Pure Veg</option>
+              <option value="eggetarian">Eggetarian</option>
+            </select>
+          </div>
+          <div>
+            <label for="obGoal" class="block text-xs font-medium text-slate-300">Primary Goal</label>
+            <select id="obGoal" class="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 text-sm text-white focus:border-teal-400 focus:outline-none">
+              <option value="recomp">Body Recomp</option>
+              <option value="cut">Fat Loss</option>
+              <option value="bulk">Lean Bulk</option>
+              <option value="hybrid">Hybrid Athlete</option>
+              <option value="custom">Custom Goal</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="obCustomGoal" class="block text-xs font-medium text-slate-300">Custom Goal Details (Optional)</label>
+          <textarea id="obCustomGoal" rows="2" placeholder="e.g., Build upper body muscle, drop waist fat, train 5 days/week..." class="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-teal-400 focus:outline-none"></textarea>
+        </div>
+
+        <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 py-3 text-sm font-extrabold text-slate-950 hover:opacity-95 transition">
+          Create My Account &amp; Start
+        </button>
+      </form>
+    </div>
+  </div>
+
   <!-- Top Header -->
   <header class="sticky top-0 z-30 border-b border-slate-800 bg-[#090d16]/95 backdrop-blur-md">
     <div class="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-3">
@@ -302,10 +380,17 @@
       <div class="glass-card rounded-2xl p-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-lg font-bold text-white">Offline Gym Logger</h2>
-            <p class="text-xs text-slate-400">Zero internet required · Auto-saves every set to your account</p>
+            <div class="flex items-center gap-2">
+              <span id="workoutTodayDayBadge" class="rounded-md bg-teal-500/20 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-teal-300">Today</span>
+              <span id="swapActiveLabel" class="text-[11px] font-medium text-slate-400">Flexible Session</span>
+            </div>
+            <h2 id="workoutTodayTitle" class="mt-1 text-lg font-bold text-white">Today's Workout Plan</h2>
+            <p class="text-xs text-slate-400">Add or remove exercises, sets, and reps freely · Auto-saves offline</p>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="toggleAddExerciseBtn" type="button" class="flex items-center gap-1.5 rounded-lg bg-teal-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-teal-400 transition">
+              + Add Exercise
+            </button>
             <button id="openPlateModalBtn" class="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-teal-400 transition">
               <i data-lucide="calculator" class="h-3.5 w-3.5 text-teal-400"></i> Plate Math
             </button>
@@ -315,15 +400,44 @@
           </div>
         </div>
 
+        <!-- Inline Add Exercise Drawer -->
+        <form id="addExerciseForm" class="hidden mt-4 rounded-xl border border-teal-500/40 bg-slate-950/80 p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-teal-300">Add New Exercise to Today's Plan</span>
+            <button id="cancelAddExerciseBtn" type="button" class="text-xs text-slate-400 hover:text-white">Cancel</button>
+          </div>
+          <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <input id="newExName" type="text" required placeholder="Exercise name (e.g. Incline DB Press)" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-teal-400 focus:outline-none" />
+            <input id="newExMuscle" type="text" placeholder="Muscle group (e.g. Chest)" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-teal-400 focus:outline-none" />
+          </div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label for="newExSets" class="block text-[10px] text-slate-400">Sets</label>
+              <input id="newExSets" type="number" min="1" max="10" value="3" class="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:border-teal-400 focus:outline-none" />
+            </div>
+            <div>
+              <label for="newExWeight" class="block text-[10px] text-slate-400">Weight (kg)</label>
+              <input id="newExWeight" type="number" step="0.5" min="0" value="20" class="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:border-teal-400 focus:outline-none" />
+            </div>
+            <div>
+              <label for="newExReps" class="block text-[10px] text-slate-400">Reps</label>
+              <input id="newExReps" type="number" min="1" max="100" value="10" class="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:border-teal-400 focus:outline-none" />
+            </div>
+          </div>
+          <button type="submit" class="w-full rounded-lg bg-teal-500 py-2 text-xs font-bold text-slate-950 hover:bg-teal-400 transition">
+            + Add to Today's Workout
+          </button>
+        </form>
+
         <div class="mt-4 border-t border-slate-800 pt-3">
           <div class="mb-2 flex items-center justify-between">
-            <span class="text-xs font-semibold text-slate-300">1-Tap Schedule &amp; Injury Swap</span>
-            <span id="swapActiveLabel" class="text-[11px] font-medium text-teal-400">Standard 45-Min Session</span>
+            <span class="text-xs font-semibold text-slate-300">Quick Adapt (Optional)</span>
+            <span class="text-[11px] text-slate-500">Duration adapts to your pace</span>
           </div>
           <div class="flex flex-wrap gap-2">
-            <button data-swap="standard" class="swap-btn rounded-lg border border-teal-500 bg-teal-500/20 px-3 py-1.5 text-xs font-semibold text-teal-300">Standard (45m)</button>
-            <button data-swap="express20" class="swap-btn rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-500">20-Min Express</button>
-            <button data-swap="shoulder" class="swap-btn rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-500">Shoulder-Safe Swap</button>
+            <button data-swap="today" class="swap-btn rounded-lg border border-teal-500 bg-teal-500/20 px-3 py-1.5 text-xs font-semibold text-teal-300">Today's Scheduled Plan</button>
+            <button data-swap="express20" class="swap-btn rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-500">Quick Express</button>
+            <button data-swap="shoulder" class="swap-btn rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-500">Shoulder-Safe</button>
             <button data-swap="home" class="swap-btn rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-500">No-Gym Bodyweight</button>
           </div>
         </div>
@@ -477,12 +591,14 @@
               <input id="mealPhotoInput" type="file" accept="image/*" class="hidden" />
             </label>
 
-            <div class="mt-2.5 flex flex-wrap gap-1.5">
-              <span class="text-[11px] text-slate-500 w-full">Or test photo scan with a sample plate:</span>
-              <button type="button" data-photo-preset="thali" class="photo-preset-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-teal-400">🍛 Indian Veg Thali</button>
-              <button type="button" data-photo-preset="chicken" class="photo-preset-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-teal-400">🍗 Chicken Rice Bowl</button>
-              <button type="button" data-photo-preset="breakfast" class="photo-preset-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-teal-400">🍳 Eggs &amp; Poha Plate</button>
-            </div>
+            <details class="mt-2.5 text-[11px] text-slate-500">
+              <summary class="cursor-pointer hover:text-slate-300">Optional: test scanner with a sample plate</summary>
+              <div class="mt-2 flex flex-wrap gap-1.5">
+                <button type="button" data-photo-preset="thali" class="photo-preset-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-teal-400">🍛 Indian Veg Thali</button>
+                <button type="button" data-photo-preset="chicken" class="photo-preset-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-teal-400">🍗 Chicken Rice Bowl</button>
+                <button type="button" data-photo-preset="breakfast" class="photo-preset-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-teal-400">🍳 Eggs &amp; Poha Plate</button>
+              </div>
+            </details>
           </div>
 
           <div class="md:col-span-7 flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
@@ -540,8 +656,17 @@
         </div>
       </div>
 
-      <!-- Daily Macros + Micronutrients Dashboard -->
-      <div class="glass-card rounded-2xl p-4 sm:p-5">
+      <!-- Empty Food State (Shown until user logs a meal by photo or text) -->
+      <div id="nutritionEmptyBanner" class="glass-card rounded-2xl p-5 text-center border border-dashed border-slate-700">
+        <div class="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 text-teal-400">
+          <i data-lucide="utensils" class="h-5 w-5"></i>
+        </div>
+        <h3 class="mt-2.5 text-sm font-bold text-white">No food details logged yet today</h3>
+        <p class="mt-1 text-xs text-slate-400">Upload a meal photo above or type what you ate below. Your calories, macros, and 6-micronutrient breakdown will appear here once you log your first meal.</p>
+      </div>
+
+      <!-- Daily Macros + Micronutrients Dashboard (Hidden until user adds food) -->
+      <div id="nutritionStatsCard" class="hidden glass-card rounded-2xl p-4 sm:p-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-sm font-bold text-white">Today's Macros &amp; Micronutrients Progress</h3>
           <span class="text-xs text-slate-400">Personalized RDA targets from your profile</span>
@@ -599,17 +724,17 @@
         </div>
       </div>
 
-      <!-- 1-Tap Indian Staples Grid -->
-      <div class="glass-card rounded-2xl p-4 sm:p-5">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold text-white">1-Tap Indian Staples</h3>
-          <span id="dietFilterBadge" class="text-xs text-teal-400">Showing all foods</span>
-        </div>
+      <!-- Collapsible 1-Tap Indian Staples Grid (Hidden by default until opened) -->
+      <details class="glass-card rounded-2xl p-4 sm:p-5">
+        <summary class="flex cursor-pointer items-center justify-between">
+          <span class="text-sm font-bold text-white">Browse 1-Tap Indian Foods (Optional)</span>
+          <span id="dietFilterBadge" class="text-xs text-teal-400">Tap to expand</span>
+        </summary>
         <div id="staplesGrid" class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4"></div>
-      </div>
+      </details>
 
-      <!-- Today's Logged Meals List -->
-      <div class="glass-card rounded-2xl p-4 sm:p-5">
+      <!-- Today's Logged Meals List (Hidden until user adds food) -->
+      <div id="nutritionLogWrap" class="hidden glass-card rounded-2xl p-4 sm:p-5">
         <div class="flex items-center justify-between">
           <h3 class="text-sm font-bold text-white">Today's Food Log</h3>
           <button id="clearMealsBtn" class="text-xs font-medium text-rose-400 hover:underline">Clear All</button>
@@ -1042,7 +1167,7 @@
 
   <script>
     // ==================== MULTI-ACCOUNT STORE & CLOUD CONFIG ====================
-    const STORE_KEY = 'fitos_india_accounts_v4';
+    const STORE_KEY = 'fitos_india_accounts_v5';
     const CLOUD_CFG_KEY = 'fitos_india_cloud_cfg_v1';
 
     let cloudCfg = { geminiKey: '', supaUrl: '', supaKey: '' };
@@ -1262,20 +1387,33 @@
       ];
     }
 
+    function getTodayPlanIndex() {
+      // JS getDay(): 0=Sun, 1=Mon ... 6=Sat -> map to 0=Mon ... 5=Sat, 6=Sun
+      return (new Date().getDay() + 6) % 7;
+    }
+
     function createAccountData(profile) {
       const modeMap = { cut: 'fatloss', recomp: 'lifter', bulk: 'lifter', hybrid: 'hybrid', custom: 'lifter' };
+      const weeklyPlan = createDefaultWeeklyPlan();
+      const todayIdx = getTodayPlanIndex();
+      weeklyPlan.forEach((d, idx) => {
+        if (d.status !== 'rest') d.status = idx < todayIdx ? 'done' : 'scheduled';
+      });
+      const todayExercises = (weeklyPlan[todayIdx] && weeklyPlan[todayIdx].exercises && weeklyPlan[todayIdx].exercises.length)
+        ? JSON.parse(JSON.stringify(weeklyPlan[todayIdx].exercises))
+        : [];
       return {
         profile: Object.assign({
-          name: 'Mahargha',
-          email: 'mahargha@fitos.in',
-          age: 26,
+          name: '',
+          email: '',
+          age: 25,
           gender: 'male',
-          weight: 74,
-          height: 175,
+          weight: 72,
+          height: 173,
           activity: 1.55,
           goal: 'recomp',
           diet: 'nonveg',
-          customGoal: 'Build lean upper-body muscle while trimming lower-belly fat in 45-minute gym sessions.'
+          customGoal: ''
         }, profile),
         view: 'today',
         mode: modeMap[profile?.goal || 'recomp'] || 'lifter',
@@ -1283,60 +1421,21 @@
         sleep: 'good',
         energy: 'fresh',
         customCalOverride: null,
-        swapMode: 'standard',
-        exercises: JSON.parse(JSON.stringify(WORKOUT_TEMPLATES.standard.exercises)),
-        meals: [
-          {
-            id: 101,
-            name: '3 × Boiled Whole Egg (1 pc)',
-            source: 'Quick Log',
-            cal: 225, p: 18.9, c: 1.8, f: 15.9,
-            micro: { fiber: 0, iron: 2.7, calcium: 75, vitC: 0, b12: 1.8, potassium: 189 }
-          },
-          {
-            id: 102,
-            name: '1 × Kanda Poha (1 bowl)',
-            source: 'Quick Log',
-            cal: 240, p: 5, c: 42, f: 6,
-            micro: { fiber: 3.2, iron: 3.8, calcium: 28, vitC: 12, b12: 0, potassium: 180 }
-          }
-        ],
+        swapMode: 'today',
+        activeDayIndex: todayIdx,
+        exercises: todayExercises,
+        meals: [],
         bodyCheckins: [],
         workoutSubTab: 'session',
-        weeklyPlan: createDefaultWeeklyPlan(),
+        weeklyPlan: weeklyPlan,
         trainerMessages: []
       };
     }
 
     function defaultStore() {
-      const demo = createAccountData({ name: 'Mahargha', email: 'mahargha@fitos.in', goal: 'recomp', diet: 'nonveg' });
-      const vegDemo = createAccountData({
-        name: 'Ananya (Veg Fat Loss)',
-        email: 'ananya@fitos.in',
-        age: 24,
-        gender: 'female',
-        weight: 62,
-        height: 162,
-        activity: 1.375,
-        goal: 'cut',
-        diet: 'veg',
-        customGoal: 'Lose 5 kg sustainably on home-cooked vegetarian meals with 30-min home workouts.'
-      });
-      vegDemo.meals = [
-        {
-          id: 201,
-          name: '2 × Steamed Idli + 1 × Dal Tadka',
-          source: 'Photo Scan',
-          cal: 280, p: 12, c: 46, f: 4.8,
-          micro: { fiber: 6.7, iron: 3.6, calcium: 64, vitC: 4, b12: 0, potassium: 386 }
-        }
-      ];
       return {
-        activeEmail: demo.profile.email,
-        accounts: {
-          [demo.profile.email]: demo,
-          [vegDemo.profile.email]: vegDemo
-        }
+        activeEmail: null,
+        accounts: {}
       };
     }
 
@@ -1352,11 +1451,13 @@
     } catch (e) {}
 
     function getUser() {
+      if (!store.activeEmail || !store.accounts[store.activeEmail]) return null;
       const u = store.accounts[store.activeEmail];
       if (!Array.isArray(u.bodyCheckins)) u.bodyCheckins = [];
       if (!Array.isArray(u.weeklyPlan) || u.weeklyPlan.length !== 7) u.weeklyPlan = createDefaultWeeklyPlan();
       if (!Array.isArray(u.trainerMessages)) u.trainerMessages = [];
       if (!u.workoutSubTab) u.workoutSubTab = 'session';
+      if (typeof u.activeDayIndex !== 'number') u.activeDayIndex = getTodayPlanIndex();
       return u;
     }
 
@@ -1919,16 +2020,18 @@ Return strict JSON with keys:
       document.getElementById('todayCalsTarget').textContent = Math.round(cals);
       document.getElementById('todayCalsBar').style.width = `${calPct}%`;
       const remCals = Math.round(cals - totals.cal);
-      document.getElementById('todayCalsRemaining').textContent =
-        remCals >= 0 ? `${remCals} kcal remaining today` : `${Math.abs(remCals)} kcal above target`;
+      document.getElementById('todayCalsRemaining').textContent = user.meals.length === 0
+        ? 'No meals logged yet — type or upload a photo in Diet'
+        : (remCals >= 0 ? `${remCals} kcal remaining today` : `${Math.abs(remCals)} kcal above target`);
 
       document.getElementById('todayProteinEaten').textContent = `${Math.round(totals.p)}g`;
       document.getElementById('todayProteinTarget').textContent = protein;
       document.getElementById('todayProteinBar').style.width = `${protPct}%`;
       const remProt = Math.max(0, Math.round(protein - totals.p));
       const protSuggestion = p.diet === 'veg' ? '100g paneer, 50g soya, or 1 scoop whey' : '100g chicken, 3 eggs, or 1 scoop whey';
-      document.getElementById('proteinGapHint').textContent =
-        remProt === 0 ? 'Protein goal hit! Great consistency.' : `${remProt}g short — try ${protSuggestion}`;
+      document.getElementById('proteinGapHint').textContent = user.meals.length === 0
+        ? 'Log your first meal to see protein progress'
+        : (remProt === 0 ? 'Protein goal hit! Great consistency.' : `${remProt}g short — try ${protSuggestion}`);
 
       let totalSets = 0;
       let doneSets = 0;
@@ -1952,8 +2055,22 @@ Return strict JSON with keys:
 
     function renderWorkout() {
       const user = getUser();
-      const tpl = WORKOUT_TEMPLATES[user.swapMode] || WORKOUT_TEMPLATES.standard;
-      document.getElementById('swapActiveLabel').textContent = tpl.label;
+      if (!user) return;
+      const dayIdx = typeof user.activeDayIndex === 'number' ? user.activeDayIndex : getTodayPlanIndex();
+      const dayObj = user.weeklyPlan[dayIdx] || user.weeklyPlan[0];
+      const realTodayIdx = getTodayPlanIndex();
+      const isRealToday = dayIdx === realTodayIdx;
+
+      const dayBadgeEl = document.getElementById('workoutTodayDayBadge');
+      const titleEl = document.getElementById('workoutTodayTitle');
+      const swapLabelEl = document.getElementById('swapActiveLabel');
+      if (dayBadgeEl) dayBadgeEl.textContent = isRealToday ? `Today · ${dayObj.day}` : dayObj.day;
+      if (titleEl) titleEl.textContent = dayObj.focus;
+      if (swapLabelEl) {
+        swapLabelEl.textContent = user.swapMode === 'today'
+          ? 'Flexible Session · Custom Sets & Reps'
+          : (WORKOUT_TEMPLATES[user.swapMode]?.label || 'Custom Adapted Session');
+      }
 
       document.querySelectorAll('.swap-btn').forEach(btn => {
         const active = btn.dataset.swap === user.swapMode;
@@ -1965,6 +2082,16 @@ Return strict JSON with keys:
       const container = document.getElementById('workoutExercisesContainer');
       container.innerHTML = '';
 
+      if (!user.exercises.length) {
+        container.innerHTML = `
+          <div class="glass-card rounded-2xl p-6 text-center border border-dashed border-slate-700">
+            <p class="text-sm font-bold text-white">No exercises in this session yet</p>
+            <p class="mt-1 text-xs text-slate-400">Tap <strong>+ Add Exercise</strong> above to build your custom session, or switch to Weekly Split to load another day.</p>
+          </div>
+        `;
+        return;
+      }
+
       user.exercises.forEach((ex, exIdx) => {
         const card = document.createElement('div');
         card.className = 'glass-card rounded-2xl p-4';
@@ -1974,19 +2101,25 @@ Return strict JSON with keys:
           const rowBg = set.done ? 'bg-teal-500/10 border-teal-500/30' : 'bg-slate-950/60 border-slate-800';
           const btnClass = set.done ? 'bg-teal-500 text-slate-950 font-bold' : 'bg-slate-800 text-slate-300 hover:bg-slate-700';
           rowsHtml += `
-            <div class="grid grid-cols-12 items-center gap-2 rounded-xl border px-3 py-2 ${rowBg}">
-              <div class="col-span-2 text-xs font-bold text-slate-400">Set ${setIdx + 1}</div>
-              <div class="col-span-4">
-                <input type="number" step="0.5" min="0" value="${set.w}" data-ex="${exIdx}" data-set="${setIdx}" data-field="w"
-                  class="set-input w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-center text-sm font-semibold text-white focus:border-teal-400 focus:outline-none" aria-label="Weight in kg" />
+            <div class="grid grid-cols-12 items-center gap-1.5 rounded-xl border px-2.5 py-2 ${rowBg}">
+              <div class="col-span-2 flex items-center gap-1 text-xs font-bold text-slate-400">
+                <span>S${setIdx + 1}</span>
+                <button type="button" data-rmset-ex="${exIdx}" data-rmset-idx="${setIdx}" title="Remove set"
+                  class="rm-set-btn rounded px-1 text-[11px] text-slate-500 hover:bg-rose-500/20 hover:text-rose-400">✕</button>
               </div>
               <div class="col-span-3">
+                <input type="number" step="0.5" min="0" value="${set.w}" data-ex="${exIdx}" data-set="${setIdx}" data-field="w"
+                  class="set-input w-full rounded-lg border border-slate-700 bg-slate-900 px-1.5 py-1 text-center text-sm font-semibold text-white focus:border-teal-400 focus:outline-none" aria-label="Weight in kg" />
+              </div>
+              <div class="col-span-4 flex items-center justify-center gap-1">
+                <button type="button" data-repdelta="-1" data-ex="${exIdx}" data-set="${setIdx}" class="rep-step-btn flex h-7 w-7 items-center justify-center rounded-lg border border-slate-700 bg-slate-800 text-xs font-bold text-slate-200 hover:border-teal-400">-</button>
                 <input type="number" step="1" min="1" value="${set.r}" data-ex="${exIdx}" data-set="${setIdx}" data-field="r"
-                  class="set-input w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-center text-sm font-semibold text-white focus:border-teal-400 focus:outline-none" aria-label="Reps" />
+                  class="set-input w-12 rounded-lg border border-slate-700 bg-slate-900 px-1 py-1 text-center text-sm font-semibold text-white focus:border-teal-400 focus:outline-none" aria-label="Reps" />
+                <button type="button" data-repdelta="1" data-ex="${exIdx}" data-set="${setIdx}" class="rep-step-btn flex h-7 w-7 items-center justify-center rounded-lg border border-slate-700 bg-slate-800 text-xs font-bold text-slate-200 hover:border-teal-400">+</button>
               </div>
               <div class="col-span-3 flex justify-end">
-                <button data-ex="${exIdx}" data-set="${setIdx}" class="toggle-set-btn rounded-lg px-3 py-1 text-xs transition ${btnClass}">
-                  ${set.done ? '✓ Done' : 'Check'}
+                <button data-ex="${exIdx}" data-set="${setIdx}" class="toggle-set-btn rounded-lg px-2.5 py-1 text-xs transition ${btnClass}">
+                  ${set.done ? '✓' : 'Done'}
                 </button>
               </div>
             </div>
@@ -1997,16 +2130,21 @@ Return strict JSON with keys:
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="text-sm font-bold text-white">${ex.name}</h3>
-              <p class="text-xs text-slate-400">${ex.muscle} · Last: ${ex.prev}</p>
+              <p class="text-xs text-slate-400">${ex.muscle || 'Custom'}${ex.prev ? ` · Prev: ${ex.prev}` : ''}</p>
             </div>
-            <button data-addset="${exIdx}" class="add-set-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-semibold text-teal-300 hover:border-teal-400">
-              + Add Set
-            </button>
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-addset="${exIdx}" class="add-set-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-semibold text-teal-300 hover:border-teal-400">
+                + Set
+              </button>
+              <button type="button" data-rmex="${exIdx}" class="rm-ex-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-semibold text-rose-400 hover:border-rose-500">
+                Remove
+              </button>
+            </div>
           </div>
-          <div class="mt-3 grid grid-cols-12 gap-2 px-3 text-[11px] font-semibold text-slate-500">
+          <div class="mt-3 grid grid-cols-12 gap-1.5 px-2.5 text-[10px] font-semibold text-slate-500">
             <div class="col-span-2">SET</div>
-            <div class="col-span-4 text-center">KG</div>
-            <div class="col-span-3 text-center">REPS</div>
+            <div class="col-span-3 text-center">KG</div>
+            <div class="col-span-4 text-center">REPS</div>
             <div class="col-span-3 text-right">LOG</div>
           </div>
           <div class="mt-1.5 space-y-2">${rowsHtml}</div>
@@ -2017,6 +2155,15 @@ Return strict JSON with keys:
 
     function renderNutrition() {
       const user = getUser();
+      if (!user) return;
+      const hasMeals = user.meals.length > 0;
+      const emptyBanner = document.getElementById('nutritionEmptyBanner');
+      const statsCard = document.getElementById('nutritionStatsCard');
+      const logWrap = document.getElementById('nutritionLogWrap');
+      if (emptyBanner) emptyBanner.classList.toggle('hidden', hasMeals);
+      if (statsCard) statsCard.classList.toggle('hidden', !hasMeals);
+      if (logWrap) logWrap.classList.toggle('hidden', !hasMeals);
+
       const { microRDA } = getPersonalizedTargets(user);
       const totals = computeMealTotals(user.meals);
 
@@ -2740,6 +2887,14 @@ Return ONLY valid JSON with this exact schema:
     }
 
     function renderAll() {
+      const ob = document.getElementById('onboardingOverlay');
+      const activeUser = getUser();
+      if (!activeUser) {
+        if (ob) { ob.classList.remove('hidden'); ob.classList.add('flex'); }
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+        return;
+      }
+      if (ob) { ob.classList.add('hidden'); ob.classList.remove('flex'); }
       renderHeaderAndNav();
       renderToday();
       renderWorkout();
@@ -3073,15 +3228,62 @@ Return ONLY valid JSON with this exact schema:
         const user = getUser();
         const key = btn.dataset.swap;
         user.swapMode = key;
-        user.exercises = JSON.parse(JSON.stringify(WORKOUT_TEMPLATES[key].exercises));
-        saveStore();
-        renderAll();
-        showToast(`Swapped to ${WORKOUT_TEMPLATES[key].label}`);
+        if (key === 'today') {
+          const todayIdx = getTodayPlanIndex();
+          user.activeDayIndex = todayIdx;
+          user.exercises = JSON.parse(JSON.stringify(user.weeklyPlan[todayIdx].exercises || []));
+          saveStore();
+          renderAll();
+          showToast(`Loaded ${user.weeklyPlan[todayIdx].day}'s plan!`);
+        } else {
+          user.exercises = JSON.parse(JSON.stringify(WORKOUT_TEMPLATES[key].exercises));
+          saveStore();
+          renderAll();
+          showToast(`Adapted to ${WORKOUT_TEMPLATES[key].label}`);
+        }
       });
     });
 
+    function syncTodayExercisesToWeek(user) {
+      if (typeof user.activeDayIndex === 'number' && user.weeklyPlan[user.activeDayIndex]) {
+        user.weeklyPlan[user.activeDayIndex].exercises = JSON.parse(JSON.stringify(user.exercises));
+      }
+    }
+
+    document.getElementById('toggleAddExerciseBtn').addEventListener('click', () => {
+      document.getElementById('addExerciseForm').classList.toggle('hidden');
+    });
+
+    document.getElementById('cancelAddExerciseBtn').addEventListener('click', () => {
+      document.getElementById('addExerciseForm').classList.add('hidden');
+    });
+
+    document.getElementById('addExerciseForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const user = getUser();
+      if (!user) return;
+      const name = document.getElementById('newExName').value.trim();
+      const muscle = document.getElementById('newExMuscle').value.trim() || 'Custom';
+      const numSets = Math.max(1, Math.min(10, parseInt(document.getElementById('newExSets').value, 10) || 3));
+      const w = parseFloat(document.getElementById('newExWeight').value) || 0;
+      const r = Math.max(1, parseInt(document.getElementById('newExReps').value, 10) || 10);
+      if (!name) return;
+
+      const sets = Array.from({ length: numSets }, () => ({ w, r, done: false }));
+      user.exercises.push({ name, muscle, prev: `${w} kg × ${r}`, sets });
+      syncTodayExercisesToWeek(user);
+      saveStore();
+      document.getElementById('addExerciseForm').reset();
+      document.getElementById('addExerciseForm').classList.add('hidden');
+      renderAll();
+      showToast(`Added ${name} (${numSets} sets)`);
+    });
+
     document.getElementById('resetWorkoutBtn').addEventListener('click', () => {
-      getUser().exercises.forEach(ex => ex.sets.forEach(s => { s.done = false; }));
+      const user = getUser();
+      if (!user) return;
+      user.exercises.forEach(ex => ex.sets.forEach(s => { s.done = false; }));
+      syncTodayExercisesToWeek(user);
       stopRestTimer();
       saveStore();
       renderAll();
@@ -3090,12 +3292,54 @@ Return ONLY valid JSON with this exact schema:
 
     document.getElementById('workoutExercisesContainer').addEventListener('click', (e) => {
       const user = getUser();
+      if (!user) return;
+
+      const rmExBtn = e.target.closest('.rm-ex-btn');
+      if (rmExBtn) {
+        const exIdx = Number(rmExBtn.dataset.rmex);
+        const removed = user.exercises.splice(exIdx, 1)[0];
+        syncTodayExercisesToWeek(user);
+        saveStore();
+        renderAll();
+        if (removed) showToast(`Removed ${removed.name}`);
+        return;
+      }
+
+      const rmSetBtn = e.target.closest('.rm-set-btn');
+      if (rmSetBtn) {
+        const exIdx = Number(rmSetBtn.dataset.rmsetEx);
+        const setIdx = Number(rmSetBtn.dataset.rmsetIdx);
+        if (user.exercises[exIdx].sets.length > 1) {
+          user.exercises[exIdx].sets.splice(setIdx, 1);
+        } else {
+          user.exercises.splice(exIdx, 1);
+        }
+        syncTodayExercisesToWeek(user);
+        saveStore();
+        renderAll();
+        return;
+      }
+
+      const repStepBtn = e.target.closest('.rep-step-btn');
+      if (repStepBtn) {
+        const exIdx = Number(repStepBtn.dataset.ex);
+        const setIdx = Number(repStepBtn.dataset.set);
+        const delta = Number(repStepBtn.dataset.repdelta);
+        const set = user.exercises[exIdx].sets[setIdx];
+        set.r = Math.max(1, (parseInt(set.r, 10) || 1) + delta);
+        syncTodayExercisesToWeek(user);
+        saveStore();
+        renderAll();
+        return;
+      }
+
       const checkBtn = e.target.closest('.toggle-set-btn');
       if (checkBtn) {
         const exIdx = Number(checkBtn.dataset.ex);
         const setIdx = Number(checkBtn.dataset.set);
         const set = user.exercises[exIdx].sets[setIdx];
         set.done = !set.done;
+        syncTodayExercisesToWeek(user);
         saveStore();
         renderAll();
         if (set.done) startRestTimer(restPresetSec);
@@ -3108,20 +3352,49 @@ Return ONLY valid JSON with this exact schema:
         const sets = user.exercises[exIdx].sets;
         const last = sets[sets.length - 1] || { w: 20, r: 10 };
         sets.push({ w: last.w, r: last.r, done: false });
+        syncTodayExercisesToWeek(user);
         saveStore();
         renderAll();
       }
     });
 
     document.getElementById('workoutExercisesContainer').addEventListener('input', (e) => {
+      const user = getUser();
+      if (!user) return;
       const inp = e.target.closest('.set-input');
       if (!inp) return;
       const exIdx = Number(inp.dataset.ex);
       const setIdx = Number(inp.dataset.set);
       const field = inp.dataset.field;
-      getUser().exercises[exIdx].sets[setIdx][field] = parseFloat(inp.value) || 0;
+      user.exercises[exIdx].sets[setIdx][field] = parseFloat(inp.value) || 0;
+      syncTodayExercisesToWeek(user);
       saveStore();
       renderToday();
+    });
+
+    // Onboarding First Account Creation Handler
+    document.getElementById('onboardingForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('obName').value.trim();
+      const email = document.getElementById('obEmail').value.trim().toLowerCase();
+      if (!name || !email) return;
+      const acc = createAccountData({
+        name,
+        email,
+        age: parseInt(document.getElementById('obAge').value, 10) || 25,
+        weight: parseFloat(document.getElementById('obWeight').value) || 72,
+        height: parseFloat(document.getElementById('obHeight').value) || 173,
+        gender: document.getElementById('obGender').value,
+        diet: document.getElementById('obDiet').value,
+        goal: document.getElementById('obGoal').value,
+        customGoal: document.getElementById('obCustomGoal').value.trim()
+      });
+      store.accounts[email] = acc;
+      store.activeEmail = email;
+      saveStore();
+      document.getElementById('onboardingForm').reset();
+      renderAll();
+      showToast(`Welcome to FitOS, ${name}!`);
     });
 
     // Rest timer controls
@@ -3279,7 +3552,7 @@ Return ONLY valid JSON with this exact schema:
       const user = getUser();
       const loadBtn = e.target.closest('.wk-load-day-btn');
       if (loadBtn) {
-        const day = user.weeklyPlan[Number(loadBtn.dataset.loadday)];
+        const dayIdx = Number(loadBtn.dataset.loadday); user.activeDayIndex = dayIdx; user.swapMode = 'today'; const day = user.weeklyPlan[dayIdx];
         if (day && day.exercises && day.exercises.length) {
           user.exercises = JSON.parse(JSON.stringify(day.exercises));
           user.workoutSubTab = 'session';
@@ -3328,7 +3601,7 @@ Return ONLY valid JSON with this exact schema:
       }
       const loadBtn = e.target.closest('.tr-quick-load');
       if (loadBtn) {
-        const day = user.weeklyPlan[Number(loadBtn.dataset.trload)];
+        const dayIdx = Number(loadBtn.dataset.trload); user.activeDayIndex = dayIdx; user.swapMode = 'today'; const day = user.weeklyPlan[dayIdx];
         if (day && day.exercises && day.exercises.length) {
           user.exercises = JSON.parse(JSON.stringify(day.exercises));
           user.workoutSubTab = 'session';
