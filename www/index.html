@@ -1,0 +1,3400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FitOS India — Multi-Photo Body Scan, Gemini Vision &amp; Supabase Ready</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #090d16;
+      color: #f1f5f9;
+      -webkit-font-smoothing: antialiased;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(51, 65, 85, 0.7);
+      backdrop-filter: blur(10px);
+    }
+    .tab-active {
+      color: #2dd4bf;
+      background: rgba(20, 184, 166, 0.14);
+      border-color: rgba(45, 212, 191, 0.45);
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 0.6;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes scanline {
+      0% { transform: translateY(0%); }
+      50% { transform: translateY(100%); }
+      100% { transform: translateY(0%); }
+    }
+    .scan-bar {
+      animation: scanline 1.2s ease-in-out infinite;
+    }
+  </style>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0B0F17" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+</head>
+<body class="min-h-screen pb-24 md:pb-10">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 right-4 z-50 hidden max-w-sm rounded-xl bg-teal-600 px-4 py-3 text-sm font-medium text-white shadow-xl transition-all"></div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-800 bg-[#090d16]/95 backdrop-blur-md">
+    <div class="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-3">
+      <div class="flex items-center gap-2.5">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-teal-400 to-emerald-600 font-extrabold text-slate-950 shadow-lg">
+          F
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-base font-bold tracking-tight text-white">FitOS</span>
+            <span id="planBadge" class="rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-slate-300">FREE TIER</span>
+          </div>
+          <div class="flex items-center gap-1.5 text-[11px] text-emerald-400">
+            <span id="cloudStatusDot" class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+            <span id="headerUserSubtitle">Personalized · Local Mode</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Desktop Nav -->
+      <nav class="hidden items-center gap-1 rounded-xl border border-slate-800/90 bg-slate-900/75 p-1 md:flex" aria-label="Main navigation">
+        <button data-nav="today" class="nav-btn tab-active flex items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-semibold transition whitespace-nowrap">
+          <i data-lucide="layout-dashboard" class="h-3.5 w-3.5"></i> Today
+        </button>
+        <button data-nav="workout" class="nav-btn flex items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition whitespace-nowrap">
+          <i data-lucide="dumbbell" class="h-3.5 w-3.5"></i> Workout
+        </button>
+        <button data-nav="trainer" class="nav-btn flex items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition whitespace-nowrap">
+          <i data-lucide="bot" class="h-3.5 w-3.5 text-teal-400"></i> AI Trainer
+        </button>
+        <button data-nav="nutrition" class="nav-btn flex items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition whitespace-nowrap">
+          <i data-lucide="camera" class="h-3.5 w-3.5"></i> Diet
+        </button>
+        <button data-nav="body" class="nav-btn flex items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition whitespace-nowrap">
+          <i data-lucide="scan-face" class="h-3.5 w-3.5"></i> Body Scan
+        </button>
+        <button data-nav="adaptive" class="nav-btn flex items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition whitespace-nowrap">
+          <i data-lucide="sparkles" class="h-3.5 w-3.5"></i> Pro
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button id="openAccountBtn" class="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/90 px-2.5 py-1.5 text-xs font-semibold text-white hover:border-teal-400 transition">
+          <span id="headerAvatar" class="flex h-5 w-5 items-center justify-center rounded-full bg-teal-500 text-[11px] font-bold text-slate-950">M</span>
+          <span id="headerUserName" class="max-w-[80px] truncate">Mahargha</span>
+        </button>
+        <button id="openProBtn" class="hidden sm:inline-block rounded-lg bg-teal-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-teal-400 transition whitespace-nowrap">
+          Pro ₹99/mo
+        </button>
+      </div>
+    </div>
+
+    <!-- 3-Mode Anti-Bloat Switcher -->
+    <div class="border-t border-slate-800/80 bg-slate-900/60">
+      <div class="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2 overflow-x-auto no-scrollbar">
+        <span class="text-xs font-medium text-slate-400 whitespace-nowrap">Active Mode:</span>
+        <div class="flex items-center gap-1.5">
+          <button data-mode="lifter" class="mode-btn rounded-full border border-teal-500/50 bg-teal-500/20 px-3 py-1 text-xs font-semibold text-teal-300 transition whitespace-nowrap">
+            Lifter Mode
+          </button>
+          <button data-mode="fatloss" class="mode-btn rounded-full border border-slate-700 bg-slate-800/70 px-3 py-1 text-xs font-semibold text-slate-300 hover:border-slate-500 transition whitespace-nowrap">
+            Fat Loss Mode
+          </button>
+          <button data-mode="hybrid" class="mode-btn rounded-full border border-slate-700 bg-slate-800/70 px-3 py-1 text-xs font-semibold text-slate-300 hover:border-slate-500 transition whitespace-nowrap">
+            Hybrid Mode
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="mx-auto max-w-5xl px-4 pt-5">
+
+    <!-- ==================== VIEW 1: TODAY HUB ==================== -->
+    <section id="view-today" class="view-section space-y-5">
+      <!-- Personalized Profile Greeting & Custom Goal Strip -->
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/60 px-4 py-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold text-white" id="welcomeGreeting">Welcome back, Mahargha</div>
+            <div class="text-xs text-slate-400" id="profileStatsSummary">74 kg · 175 cm · Goal: Body Recomp · Diet: Non-Veg · Auto-calculated TDEE</div>
+          </div>
+          <button id="editProfileInlineBtn" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-teal-300 hover:border-teal-400 transition">
+            Personalize Goals &amp; Cloud Setup
+          </button>
+        </div>
+        <div id="customGoalBanner" class="mt-2.5 rounded-xl border border-teal-500/25 bg-teal-500/10 px-3 py-2 text-xs text-teal-200">
+          <span class="font-bold text-teal-300">My Custom Goal: </span>
+          <span id="customGoalDisplayText">Build lean upper-body muscle while trimming lower-belly fat in 45-minute gym sessions.</span>
+        </div>
+      </div>
+
+      <!-- Closed-Loop Adaptive Engine Banner -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 border-l-4 border-l-teal-400">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="rounded bg-teal-500/20 px-2 py-0.5 text-[11px] font-bold text-teal-300">CLOSED-LOOP ENGINE</span>
+              <span id="modeSubtitle" class="text-xs text-slate-400">Hypertrophy Focus</span>
+            </div>
+            <h1 id="adaptiveHeadline" class="mt-1.5 text-lg font-bold text-white sm:text-xl">
+              Green Light: Push progressive overload (+2.5 kg on compounds)
+            </h1>
+            <p id="adaptiveAdvice" class="mt-1 text-sm text-slate-300">
+              Your sleep and freshness look solid. Stick to full planned volume and hit your protein goal.
+            </p>
+          </div>
+          <button id="goWorkoutQuick" class="rounded-xl bg-teal-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-teal-400 transition">
+            Start Workout →
+          </button>
+        </div>
+
+        <!-- 2-Tap Morning Readiness Check-in -->
+        <div class="mt-4 grid grid-cols-1 gap-3 border-t border-slate-800 pt-4 sm:grid-cols-2">
+          <div>
+            <div class="mb-1.5 text-xs font-semibold text-slate-400">1. Last Night's Sleep</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button data-sleep="low" class="sleep-btn rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs font-medium text-slate-300 hover:border-slate-500">&lt; 6 hrs</button>
+              <button data-sleep="mid" class="sleep-btn rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs font-medium text-slate-300 hover:border-slate-500">6–7 hrs</button>
+              <button data-sleep="good" class="sleep-btn rounded-lg border border-teal-500 bg-teal-500/20 px-2.5 py-1 text-xs font-semibold text-teal-300">7–8+ hrs</button>
+            </div>
+          </div>
+          <div>
+            <div class="mb-1.5 text-xs font-semibold text-slate-400">2. Body Soreness / Energy</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button data-energy="fresh" class="energy-btn rounded-lg border border-teal-500 bg-teal-500/20 px-2.5 py-1 text-xs font-semibold text-teal-300">Fresh</button>
+              <button data-energy="moderate" class="energy-btn rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs font-medium text-slate-300 hover:border-slate-500">Moderate</button>
+              <button data-energy="fatigued" class="energy-btn rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs font-medium text-slate-300 hover:border-slate-500">Fatigued</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Summary Grid -->
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-400">Personalized Calories</span>
+            <i data-lucide="flame" class="h-4 w-4 text-orange-400"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="todayCalsEaten" class="text-2xl font-extrabold text-white">0</span>
+            <span class="text-xs text-slate-400">/ <span id="todayCalsTarget">2450</span> kcal</span>
+          </div>
+          <div class="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-800">
+            <div id="todayCalsBar" class="h-full rounded-full bg-gradient-to-r from-orange-500 to-amber-400 transition-all" style="width: 0%"></div>
+          </div>
+          <p id="todayCalsRemaining" class="mt-2 text-xs text-slate-400">2450 kcal remaining</p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-400">Personalized Protein</span>
+            <i data-lucide="zap" class="h-4 w-4 text-teal-400"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="todayProteinEaten" class="text-2xl font-extrabold text-white">0g</span>
+            <span class="text-xs text-slate-400">/ <span id="todayProteinTarget">148</span>g</span>
+          </div>
+          <div class="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-800">
+            <div id="todayProteinBar" class="h-full rounded-full bg-gradient-to-r from-teal-500 to-emerald-400 transition-all" style="width: 0%"></div>
+          </div>
+          <p id="proteinGapHint" class="mt-2 text-xs text-teal-300">Log meals to track protein gap</p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between">
+            <span id="activityCardTitle" class="text-xs font-semibold text-slate-400">Gym Session Progress</span>
+            <i data-lucide="activity" class="h-4 w-4 text-indigo-400"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="todaySetsDone" class="text-2xl font-extrabold text-white">0</span>
+            <span class="text-xs text-slate-400">/ <span id="todaySetsTotal">12</span> sets done</span>
+          </div>
+          <div class="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-800">
+            <div id="todaySetsBar" class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-sky-400 transition-all" style="width: 0%"></div>
+          </div>
+          <p id="todayVolumeText" class="mt-2 text-xs text-slate-400">Total volume: 0 kg · Steps synced: 6,420</p>
+        </div>
+      </div>
+
+      <!-- Mode-Specific Contextual Module -->
+      <div id="modeSpecificCard" class="glass-card rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 id="modeCardTitle" class="text-base font-bold text-white">Today's Lifter Focus: Upper Push Hypertrophy</h2>
+            <p id="modeCardDesc" class="mt-0.5 text-xs text-slate-400">Progressive overload tracked offline. Check sets to auto-trigger your 90s rest timer.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="quickGoNutrition" class="rounded-lg bg-teal-500/20 border border-teal-500/40 px-3 py-1.5 text-xs font-semibold text-teal-300 hover:bg-teal-500/30 transition">
+              📷 Snap / Upload Meal Photo
+            </button>
+            <button id="quickGoTrainer" class="rounded-lg bg-emerald-500/20 border border-emerald-500/40 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/30 transition">
+              🤖 Live AI Trainer
+            </button>
+            <button id="quickGoBodyScan" class="rounded-lg bg-indigo-500/20 border border-indigo-500/40 px-3 py-1.5 text-xs font-semibold text-indigo-300 hover:bg-indigo-500/30 transition">
+              Body Condition Scan
+            </button>
+            <button id="quickGoPlate" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-teal-500 transition">
+              Plate Calc
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: OFFLINE WORKOUT LOGGER & WEEKLY PLAN ==================== -->
+    <section id="view-workout" class="view-section hidden space-y-5">
+      <!-- Clean Workout Sub-Tabs -->
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-2">
+        <div class="flex items-center gap-1.5">
+          <button id="wkSubTabSession" type="button" class="rounded-xl bg-teal-500/20 border border-teal-500/50 px-3.5 py-1.5 text-xs font-bold text-teal-300 transition">
+            Today's Session
+          </button>
+          <button id="wkSubTabWeek" type="button" class="rounded-xl border border-transparent px-3.5 py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition">
+            Weekly Split (Mon–Sun)
+          </button>
+        </div>
+        <button id="workoutAskTrainerBtn" type="button" class="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 hover:opacity-95 transition">
+          <i data-lucide="bot" class="h-3.5 w-3.5"></i> Ask AI Trainer to Adjust Plan
+        </button>
+      </div>
+
+      <!-- Sub-View A: Weekly Split -->
+      <div id="workoutWeeklySubPanel" class="hidden space-y-4">
+        <div class="glass-card rounded-2xl p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-white">Your Weekly Training Schedule</h2>
+              <p class="text-xs text-slate-400">Mark any missed day or tap a session to load it into Today's Logger. AI Trainer edits sync here live.</p>
+            </div>
+            <button id="wkResetWeekBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-teal-400 transition">
+              Reset Default Split
+            </button>
+          </div>
+          <div id="workoutWeeklyGrid" class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+        </div>
+      </div>
+
+      <!-- Sub-View B: Today's Session Logger -->
+      <div id="workoutSessionSubPanel" class="space-y-5">
+      <div class="glass-card rounded-2xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-white">Offline Gym Logger</h2>
+            <p class="text-xs text-slate-400">Zero internet required · Auto-saves every set to your account</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="openPlateModalBtn" class="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-teal-400 transition">
+              <i data-lucide="calculator" class="h-3.5 w-3.5 text-teal-400"></i> Plate Math
+            </button>
+            <button id="resetWorkoutBtn" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-rose-500 hover:text-rose-300 transition">
+              Reset Sets
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-4 border-t border-slate-800 pt-3">
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-300">1-Tap Schedule &amp; Injury Swap</span>
+            <span id="swapActiveLabel" class="text-[11px] font-medium text-teal-400">Standard 45-Min Session</span>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button data-swap="standard" class="swap-btn rounded-lg border border-teal-500 bg-teal-500/20 px-3 py-1.5 text-xs font-semibold text-teal-300">Standard (45m)</button>
+            <button data-swap="express20" class="swap-btn rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-500">20-Min Express</button>
+            <button data-swap="shoulder" class="swap-btn rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-500">Shoulder-Safe Swap</button>
+            <button data-swap="home" class="swap-btn rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-500">No-Gym Bodyweight</button>
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-3">
+          <div class="flex items-center gap-3">
+            <i data-lucide="timer" class="h-5 w-5 text-teal-400"></i>
+            <div>
+              <div class="text-[11px] font-medium text-slate-400">Auto Rest Timer</div>
+              <div id="restTimerDisplay" class="font-mono text-xl font-bold text-white">01:30</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button data-rest="60" class="rest-preset rounded-md bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-300 hover:bg-slate-700">60s</button>
+            <button data-rest="90" class="rest-preset rounded-md bg-teal-500/20 border border-teal-500/50 px-2.5 py-1 text-xs font-semibold text-teal-300">90s</button>
+            <button data-rest="120" class="rest-preset rounded-md bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-300 hover:bg-slate-700">120s</button>
+            <button id="toggleRestBtn" class="ml-1 rounded-md bg-teal-500 px-3 py-1 text-xs font-bold text-slate-950 hover:bg-teal-400">Start</button>
+            <button id="add15RestBtn" class="rounded-md bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-700">+15s</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="workoutExercisesContainer" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2.5: LIVE AI TRAINER ==================== -->
+    <section id="view-trainer" class="view-section hidden space-y-5">
+      <!-- Top Trainer Banner -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 border-l-4 border-l-teal-400">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="rounded-md bg-teal-500/20 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-teal-300">Live AI Trainer</span>
+              <span id="trainerEngineBadge" class="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-300">Smart Offline Coach</span>
+            </div>
+            <h2 class="mt-1.5 text-lg font-bold text-white">Real-Time Plan &amp; Session Customizer</h2>
+            <p class="mt-0.5 text-xs text-slate-400">Missed a gym day, short on time, or hitting fewer reps? Tell your AI Trainer and apply live changes to your entire week or today's workout.</p>
+          </div>
+          <button id="trainerConfigKeyBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-teal-400 transition">
+            ⚡ Connect Gemini Key
+          </button>
+        </div>
+
+        <!-- 1-Tap Situation Chips -->
+        <div class="mt-4 border-t border-slate-800 pt-3">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Quick Situations (1-Tap Test):</div>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <button type="button" class="trainer-quick-btn rounded-lg border border-teal-500/40 bg-teal-500/15 px-3 py-1.5 text-xs font-semibold text-teal-200 hover:bg-teal-500/25 transition"
+              data-prompt="I missed Chest + Biceps on Tuesday. Customize my entire week's training plan so I don't fall behind.">
+              Missed Tue (Chest + Biceps)
+            </button>
+            <button type="button" class="trainer-quick-btn rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-teal-400 transition"
+              data-prompt="I only have 25 minutes at the gym today. Compress today's workout into a high-impact express session.">
+              Only 25 Mins Today
+            </button>
+            <button type="button" class="trainer-quick-btn rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-teal-400 transition"
+              data-prompt="I'm hitting lesser reps than usual today and feeling fatigued. Adjust today's sets, weights, and recovery plan.">
+              Lesser Reps / Feeling Weak
+            </button>
+            <button type="button" class="trainer-quick-btn rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-teal-400 transition"
+              data-prompt="I missed 2 gym sessions this week due to work. Rebuild the remaining days into a balanced catch-up split.">
+              Missed 2 Days Catch-Up
+            </button>
+            <button type="button" class="trainer-quick-btn rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-teal-400 transition"
+              data-prompt="My left shoulder feels tight during pressing. Swap today's pressing exercises for joint-safe alternatives.">
+              Shoulder Tightness Swap
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Split: Interactive Coach Chat + Live 7-Day Schedule -->
+      <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <!-- Left (7 cols): Live AI Trainer Chat -->
+        <div class="glass-card rounded-2xl p-4 sm:p-5 lg:col-span-7 flex flex-col">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div class="flex items-center gap-2">
+              <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-500/20 text-teal-300">
+                <i data-lucide="bot" class="h-4 w-4"></i>
+              </div>
+              <div>
+                <h3 class="text-sm font-bold text-white">Coach FitOS · Live Chat</h3>
+                <p class="text-[11px] text-slate-400">Reads your goals, sleep, weekly split &amp; logged reps</p>
+              </div>
+            </div>
+            <button id="clearTrainerChatBtn" type="button" class="text-xs font-medium text-slate-400 hover:text-rose-400 transition">Clear Chat</button>
+          </div>
+
+          <div id="trainerChatLog" class="mt-4 flex-1 space-y-3 max-h-[460px] overflow-y-auto pr-1"></div>
+
+          <form id="trainerChatForm" class="mt-4 flex gap-2 border-t border-slate-800 pt-3">
+            <input id="trainerInput" type="text" required
+              placeholder="e.g., Missed Chest + Biceps Tuesday, adjust my full week..."
+              class="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-teal-400 focus:outline-none" />
+            <button id="trainerSendBtn" type="submit" class="rounded-xl bg-teal-500 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-teal-400 transition whitespace-nowrap">
+              Ask Coach
+            </button>
+          </form>
+        </div>
+
+        <!-- Right (5 cols): Live Weekly Schedule Monitor -->
+        <div class="glass-card rounded-2xl p-4 sm:p-5 lg:col-span-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-white">Live 7-Day Training Plan</h3>
+              <p class="text-[11px] text-slate-400">Updates instantly when you apply AI suggestions</p>
+            </div>
+            <button id="trainerResetWeekBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:border-teal-400 transition">
+              Reset Week
+            </button>
+          </div>
+          <div id="trainerWeeklyList" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: MEAL PHOTO SCANNER + MACROS & MICROS ==================== -->
+    <section id="view-nutrition" class="view-section hidden space-y-5">
+
+      <!-- Meal Picture Upload & Macro/Micro Scanner -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 border-t-2 border-t-teal-400">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="rounded bg-teal-500/20 px-2 py-0.5 text-[11px] font-bold text-teal-300">AI PHOTO DIET SCANNER</span>
+              <span id="mealVisionModeBadge" class="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-300">Demo Mode (Add Gemini Key in Account for Live AI)</span>
+            </div>
+            <h2 class="mt-1 text-lg font-bold text-white">Upload a Meal Picture to Log Macros &amp; Micros</h2>
+            <p class="text-xs text-slate-400">Upload any food photo to analyze macros and 6 key micronutrients. Add your free Gemini API key in Account → Cloud &amp; AI Setup for live Vision recognition.</p>
+          </div>
+        </div>
+
+        <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-12">
+          <div class="md:col-span-5">
+            <label for="mealPhotoInput" class="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-700 bg-slate-950/70 p-5 text-center hover:border-teal-400 transition">
+              <div id="photoPreviewWrap" class="hidden relative w-full overflow-hidden rounded-xl mb-3">
+                <img id="photoPreviewImg" src="" alt="Uploaded meal preview" class="h-40 w-full object-cover rounded-xl" />
+                <div id="scanOverlay" class="hidden absolute inset-0 bg-teal-950/55">
+                  <div class="scan-bar h-1 w-full bg-teal-400 shadow-[0_0_12px_#2dd4bf]"></div>
+                  <div class="absolute inset-0 flex items-center justify-center text-xs font-bold text-teal-200">Analyzing meal macros &amp; micros...</div>
+                </div>
+              </div>
+              <div id="photoEmptyPrompt" class="flex flex-col items-center">
+                <div class="flex h-11 w-11 items-center justify-center rounded-full bg-teal-500/15 text-teal-400 mb-2">
+                  <i data-lucide="camera" class="h-5 w-5"></i>
+                </div>
+                <span class="text-sm font-semibold text-white">Tap to Upload Meal Picture</span>
+                <span class="mt-0.5 text-[11px] text-slate-400">JPG, PNG, or HEIC from camera / gallery</span>
+              </div>
+              <input id="mealPhotoInput" type="file" accept="image/*" class="hidden" />
+            </label>
+
+            <div class="mt-2.5 flex flex-wrap gap-1.5">
+              <span class="text-[11px] text-slate-500 w-full">Or test photo scan with a sample plate:</span>
+              <button type="button" data-photo-preset="thali" class="photo-preset-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-teal-400">🍛 Indian Veg Thali</button>
+              <button type="button" data-photo-preset="chicken" class="photo-preset-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-teal-400">🍗 Chicken Rice Bowl</button>
+              <button type="button" data-photo-preset="breakfast" class="photo-preset-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-teal-400">🍳 Eggs &amp; Poha Plate</button>
+            </div>
+          </div>
+
+          <div class="md:col-span-7 flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
+            <div id="photoScanEmpty" class="flex h-full flex-col items-center justify-center py-6 text-center">
+              <i data-lucide="scan-line" class="h-7 w-7 text-slate-600 mb-2"></i>
+              <p class="text-sm font-semibold text-slate-300">No meal photo scanned yet</p>
+              <p class="mt-1 max-w-xs text-xs text-slate-500">Upload a photo or tap a sample plate to inspect detected portions, full macros, and 6 key micronutrients.</p>
+            </div>
+
+            <div id="photoScanResult" class="hidden space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span id="scanMealTitle" class="text-sm font-bold text-white">Detected Indian Meal</span>
+                  <span id="scanConfidence" class="ml-2 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">94% Match</span>
+                </div>
+                <div class="flex items-center gap-1 text-xs">
+                  <span class="text-slate-400">Portion:</span>
+                  <button type="button" data-mult="0.75" class="scan-mult-btn rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">0.75×</button>
+                  <button type="button" data-mult="1" class="scan-mult-btn rounded border border-teal-500 bg-teal-500/20 px-2 py-0.5 text-[11px] font-bold text-teal-300">1×</button>
+                  <button type="button" data-mult="1.5" class="scan-mult-btn rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">1.5×</button>
+                </div>
+              </div>
+
+              <div id="scanDetectedItems" class="flex flex-wrap gap-1.5"></div>
+
+              <div class="grid grid-cols-4 gap-2 text-center">
+                <div class="rounded-lg bg-slate-900 p-2">
+                  <div class="text-[10px] text-slate-400">KCAL</div>
+                  <div id="scanKcal" class="text-sm font-bold text-white">0</div>
+                </div>
+                <div class="rounded-lg bg-slate-900 p-2">
+                  <div class="text-[10px] text-slate-400">PROTEIN</div>
+                  <div id="scanProt" class="text-sm font-bold text-teal-400">0g</div>
+                </div>
+                <div class="rounded-lg bg-slate-900 p-2">
+                  <div class="text-[10px] text-slate-400">CARBS</div>
+                  <div id="scanCarbs" class="text-sm font-bold text-amber-400">0g</div>
+                </div>
+                <div class="rounded-lg bg-slate-900 p-2">
+                  <div class="text-[10px] text-slate-400">FATS</div>
+                  <div id="scanFats" class="text-sm font-bold text-rose-400">0g</div>
+                </div>
+              </div>
+
+              <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-2.5">
+                <div class="mb-1.5 text-[11px] font-semibold text-slate-300">Detected Micronutrients</div>
+                <div id="scanMicrosGrid" class="grid grid-cols-3 gap-2 text-[11px]"></div>
+              </div>
+
+              <button id="confirmPhotoLogBtn" type="button" class="w-full rounded-xl bg-teal-500 py-2.5 text-xs font-bold text-slate-950 hover:bg-teal-400 transition">
+                + Confirm &amp; Add Photo Meal (Macros + Micros) to Today's Log
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Daily Macros + Micronutrients Dashboard -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-white">Today's Macros &amp; Micronutrients Progress</h3>
+          <span class="text-xs text-slate-400">Personalized RDA targets from your profile</span>
+        </div>
+
+        <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div class="rounded-xl bg-slate-950/70 p-3">
+            <div class="text-[11px] text-slate-400">Calories</div>
+            <div id="nutCals" class="mt-0.5 text-lg font-bold text-white">0 kcal</div>
+          </div>
+          <div class="rounded-xl bg-slate-950/70 p-3">
+            <div class="text-[11px] text-slate-400">Protein</div>
+            <div id="nutProtein" class="mt-0.5 text-lg font-bold text-teal-400">0 g</div>
+          </div>
+          <div class="rounded-xl bg-slate-950/70 p-3">
+            <div class="text-[11px] text-slate-400">Carbs</div>
+            <div id="nutCarbs" class="mt-0.5 text-lg font-bold text-amber-400">0 g</div>
+          </div>
+          <div class="rounded-xl bg-slate-950/70 p-3">
+            <div class="text-[11px] text-slate-400">Fats</div>
+            <div id="nutFats" class="mt-0.5 text-lg font-bold text-rose-400">0 g</div>
+          </div>
+        </div>
+
+        <div id="microsDashboardGrid" class="mt-4 grid grid-cols-2 gap-3 border-t border-slate-800 pt-4 sm:grid-cols-3"></div>
+      </div>
+
+      <!-- Natural Language Quick Parser -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-white">10-Second Text Quick-Log (Hinglish / English)</h3>
+            <p class="text-xs text-slate-400">Parsed locally at ₹0 API cost — logs both macros and micronutrients</p>
+          </div>
+          <span class="rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">IFCT Indian Units</span>
+        </div>
+
+        <form id="quickMealForm" class="mt-3 flex flex-col gap-2 sm:flex-row">
+          <input
+            id="quickMealInput"
+            type="text"
+            placeholder='e.g. "2 roti, 1 katori dal, 100g paneer, 1 tsp ghee"'
+            class="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-teal-400 focus:outline-none"
+          />
+          <button type="submit" class="rounded-xl bg-teal-500 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-teal-400 transition whitespace-nowrap">
+            Parse &amp; Log
+          </button>
+        </form>
+
+        <div class="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="text-slate-500">Try:</span>
+          <button type="button" data-sample="2 roti, 1 katori dal, 100g paneer" class="sample-meal-btn rounded-full border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-slate-300 hover:border-teal-400">2 roti, 1 dal, 100g paneer</button>
+          <button type="button" data-sample="3 boiled eggs, 1 bowl poha" class="sample-meal-btn rounded-full border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-slate-300 hover:border-teal-400">3 boiled eggs, 1 poha</button>
+          <button type="button" data-sample="1 katori rice, 150g chicken breast, 1 curd" class="sample-meal-btn rounded-full border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-slate-300 hover:border-teal-400">1 rice, 150g chicken, 1 curd</button>
+        </div>
+      </div>
+
+      <!-- 1-Tap Indian Staples Grid -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">1-Tap Indian Staples</h3>
+          <span id="dietFilterBadge" class="text-xs text-teal-400">Showing all foods</span>
+        </div>
+        <div id="staplesGrid" class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4"></div>
+      </div>
+
+      <!-- Today's Logged Meals List -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">Today's Food Log</h3>
+          <button id="clearMealsBtn" class="text-xs font-medium text-rose-400 hover:underline">Clear All</button>
+        </div>
+        <div id="mealLogList" class="mt-3 space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: MULTI-PHOTO BODY CONDITION & ACTION PLAN ==================== -->
+    <section id="view-body" class="view-section hidden space-y-5">
+      <div class="glass-card rounded-2xl p-4 sm:p-5 border-t-2 border-t-indigo-400">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="rounded bg-indigo-500/20 px-2 py-0.5 text-[11px] font-bold text-indigo-300">MULTI-ANGLE PHYSIQUE SCAN</span>
+              <span id="bodyVisionModeBadge" class="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-300">Demo Mode (Add Gemini Key in Account for Live AI)</span>
+            </div>
+            <h2 class="mt-1 text-lg font-bold text-white">Upload Multiple Body Photos (Front, Side, Back) for Full Analysis</h2>
+            <p class="text-xs text-slate-400">Add 1 to 4 body photos at once for a multi-angle visual condition estimate, posture/symmetry check, and custom goal roadmap. Non-medical coaching estimate.</p>
+          </div>
+        </div>
+
+        <div class="mt-4 grid grid-cols-1 gap-5 md:grid-cols-12">
+          <!-- Left: Multi-Photo Upload Queue -->
+          <div class="md:col-span-5 space-y-3">
+            <label for="bodyPhotoInput" class="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-700 bg-slate-950/70 p-4 text-center hover:border-indigo-400 transition">
+              <div class="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-500/15 text-indigo-400 mb-1.5">
+                <i data-lucide="images" class="h-5 w-5"></i>
+              </div>
+              <span class="text-sm font-semibold text-white">Add Body Photos (Up to 4 Angles)</span>
+              <span class="mt-0.5 text-[11px] text-slate-400">Select multiple files or tap again to add Front, Side, Back</span>
+              <input id="bodyPhotoInput" type="file" accept="image/*" multiple class="hidden" />
+            </label>
+
+            <!-- Multi-Photo Thumbnail Grid -->
+            <div id="bodyPhotoGridWrap" class="hidden space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span id="bodyPhotoCountLabel" class="font-semibold text-indigo-300">0 / 4 Photos Ready</span>
+                <button id="clearBodyPhotosBtn" type="button" class="text-[11px] text-rose-400 hover:underline">Clear Photos</button>
+              </div>
+              <div id="bodyPhotoThumbGrid" class="grid grid-cols-2 gap-2"></div>
+              <button id="analyzeMultiBodyBtn" type="button" class="w-full rounded-xl bg-indigo-500 py-2.5 text-xs font-bold text-white hover:bg-indigo-400 transition">
+                Analyze All Uploaded Body Photos →
+              </button>
+            </div>
+
+            <!-- Scanning Progress Indicator -->
+            <div id="bodyScanLoading" class="hidden rounded-xl border border-indigo-500/40 bg-indigo-950/40 p-3 text-center">
+              <div class="text-xs font-bold text-indigo-200">Analyzing multi-angle physique &amp; custom goal...</div>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <span class="text-[11px] text-slate-500 w-full">Or test multi-angle scan with a sample 3-photo set:</span>
+              <button type="button" data-body-preset="recomp" class="body-preset-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-indigo-400">Skinny-Fat / Recomp</button>
+              <button type="button" data-body-preset="cut" class="body-preset-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-indigo-400">Higher BF% / Fat Loss</button>
+              <button type="button" data-body-preset="bulk" class="body-preset-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-indigo-400">Lean Frame / Muscle Gain</button>
+            </div>
+          </div>
+
+          <!-- Right: Condition & Action Plan Output -->
+          <div class="md:col-span-7 flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
+            <div id="bodyScanEmpty" class="flex h-full flex-col items-center justify-center py-8 text-center">
+              <i data-lucide="activity" class="h-8 w-8 text-slate-600 mb-2"></i>
+              <p class="text-sm font-semibold text-slate-300">No body scan analyzed yet</p>
+              <p class="mt-1 max-w-xs text-xs text-slate-500">Upload 1–4 body photos (Front, Side, Back) and click Analyze to get your visual body-fat band, symmetry/posture notes, and step-by-step action plan.</p>
+            </div>
+
+            <div id="bodyScanResult" class="hidden space-y-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div id="bodyConditionTitle" class="text-sm font-bold text-white">Condition: Moderate Body Fat · Recomp Ready</div>
+                  <div id="bodyGoalContext" class="text-[11px] text-indigo-300">Aligned to your custom goal</div>
+                </div>
+                <span id="bodyBfBadge" class="rounded-full bg-indigo-500/20 border border-indigo-500/40 px-2.5 py-0.5 text-xs font-bold text-indigo-300">Est. 18–21% BF</span>
+              </div>
+
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div class="rounded-xl bg-slate-900/90 p-3">
+                  <div class="text-[11px] font-semibold text-slate-400">Multi-Angle Frame &amp; Balance</div>
+                  <p id="bodyFrameNote" class="mt-1 text-xs text-slate-200"></p>
+                </div>
+                <div class="rounded-xl bg-slate-900/90 p-3">
+                  <div class="text-[11px] font-semibold text-slate-400">Posture &amp; Priority Areas</div>
+                  <p id="bodyPostureNote" class="mt-1 text-xs text-slate-200"></p>
+                </div>
+              </div>
+
+              <div class="rounded-xl border border-teal-500/30 bg-teal-500/10 p-3.5">
+                <div class="text-xs font-bold text-teal-300 mb-2">What Needs To Be Done Next (Your Action Plan)</div>
+                <ul id="bodyActionSteps" class="space-y-1.5 text-xs text-slate-200"></ul>
+              </div>
+
+              <button id="applyBodyPlanBtn" type="button" class="w-full rounded-xl bg-indigo-500 py-2.5 text-xs font-bold text-white hover:bg-indigo-400 transition">
+                Save Body Check-In &amp; Apply Plan to My Dashboard
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Saved Physique Check-In History -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">My Saved Body Progress Check-Ins</h3>
+          <span class="text-xs text-slate-400">Stored per account (syncs to Supabase if configured)</span>
+        </div>
+        <div id="bodyHistoryList" class="mt-3 space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: ADAPTIVE TDEE & MONETIZATION ==================== -->
+    <section id="view-adaptive" class="view-section hidden space-y-5">
+      <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <div class="glass-card rounded-2xl p-4 sm:p-5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-white">Closed-Loop Weekly TDEE Adjuster</h2>
+            <span class="rounded bg-teal-500/20 px-2 py-0.5 text-[11px] font-bold text-teal-300">RULE-BASED V1</span>
+          </div>
+          <p class="mt-1 text-xs text-slate-400">Adjusts your next week's calorie target automatically from real weight change—just like MacroFactor.</p>
+
+          <div class="mt-4 space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="tdeeWeightStart" class="block text-xs font-medium text-slate-300">Last Week Avg (kg)</label>
+                <input id="tdeeWeightStart" type="number" step="0.1" value="74.5" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-teal-400 focus:outline-none" />
+              </div>
+              <div>
+                <label for="tdeeWeightEnd" class="block text-xs font-medium text-slate-300">This Week Avg (kg)</label>
+                <input id="tdeeWeightEnd" type="number" step="0.1" value="74.1" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-teal-400 focus:outline-none" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="tdeeAvgIntake" class="block text-xs font-medium text-slate-300">Avg Daily Intake (kcal)</label>
+                <input id="tdeeAvgIntake" type="number" step="50" value="2100" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-teal-400 focus:outline-none" />
+              </div>
+              <div>
+                <label for="tdeeGoal" class="block text-xs font-medium text-slate-300">Goal</label>
+                <select id="tdeeGoal" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-teal-400 focus:outline-none">
+                  <option value="cut">Fat Loss (-0.4 kg/wk)</option>
+                  <option value="recomp">Body Recomp (Maintain)</option>
+                  <option value="bulk">Lean Bulk (+0.25 kg/wk)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-teal-500/30 bg-teal-500/10 p-3.5">
+              <div class="flex items-center justify-between text-xs text-slate-300">
+                <span>Estimated True Expenditure (TDEE):</span>
+                <strong id="tdeeComputedVal" class="font-mono text-sm text-teal-300">2,540 kcal/day</strong>
+              </div>
+              <div class="mt-2 flex items-center justify-between text-xs text-slate-300">
+                <span>Recommended Next-Week Target:</span>
+                <strong id="tdeeNextTarget" class="font-mono text-base text-white">2,100 kcal/day</strong>
+              </div>
+              <button id="applyTdeeBtn" class="mt-3 w-full rounded-lg bg-teal-500 py-2 text-xs font-bold text-slate-950 hover:bg-teal-400 transition">
+                Apply Target to Today's Dashboard
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 sm:p-5">
+          <h2 class="text-base font-bold text-white">7-Day Weight &amp; Calorie Loop</h2>
+          <p class="mt-1 text-xs text-slate-400">Sample weekly telemetry showing expenditure calibration</p>
+          <div class="relative mt-4 h-64 w-full">
+            <canvas id="trendChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Trust-First Monetization Preview -->
+      <div class="glass-card rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-white">Transparent India Pricing (Zero Spam Calls)</h2>
+            <p class="text-xs text-slate-400">Free core forever to drive gym word-of-mouth · UPI AutoPay for Pro</p>
+          </div>
+          <button id="toggleProSimBtn" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300 transition">
+            Simulate UPI Pro Unlock (₹99/mo)
+          </button>
+        </div>
+
+        <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+            <div class="text-sm font-bold text-white">Free Forever · ₹0</div>
+            <ul class="mt-2.5 space-y-1.5 text-xs text-slate-300">
+              <li>✓ Personal account + custom typed goals &amp; macro/micro RDAs</li>
+              <li>✓ Unlimited offline workout &amp; set logging + plate math</li>
+              <li>✓ Manual &amp; Hinglish text Indian food logging (IFCT DB)</li>
+              <li>✓ Zero mid-workout ads or surprise paywalls</li>
+            </ul>
+          </div>
+          <div class="rounded-xl border border-teal-500/40 bg-teal-500/10 p-4">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-teal-300">FitOS Pro · ₹99/mo or ₹699/yr</span>
+              <span class="rounded bg-teal-500/20 px-2 py-0.5 text-[10px] font-bold text-teal-200">UPI READY</span>
+            </div>
+            <ul class="mt-2.5 space-y-1.5 text-xs text-slate-200">
+              <li>✓ Live Gemini AI Meal Photo Scans (Macros + Micronutrients)</li>
+              <li>✓ Multi-Angle Body Photo Condition Scans &amp; Roadmaps</li>
+              <li>✓ Closed-Loop Adaptive TDEE &amp; 1-Tap Injury/20m Swaps</li>
+              <li>✓ Supabase Cloud Sync across devices</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-800 bg-[#090d16]/95 backdrop-blur-md md:hidden" aria-label="Mobile navigation">
+    <div class="grid grid-cols-6 gap-0.5 px-1 py-2">
+      <button data-nav="today" class="nav-btn tab-active flex flex-col items-center rounded-lg border border-transparent py-1 text-[10px] font-medium">
+        <i data-lucide="layout-dashboard" class="h-4 w-4 mb-0.5"></i> Today
+      </button>
+      <button data-nav="workout" class="nav-btn flex flex-col items-center rounded-lg border border-transparent py-1 text-[10px] font-medium text-slate-400">
+        <i data-lucide="dumbbell" class="h-4 w-4 mb-0.5"></i> Workout
+      </button>
+      <button data-nav="trainer" class="nav-btn flex flex-col items-center rounded-lg border border-transparent py-1 text-[10px] font-medium text-slate-400">
+        <i data-lucide="bot" class="h-4 w-4 mb-0.5 text-teal-400"></i> AI Coach
+      </button>
+      <button data-nav="nutrition" class="nav-btn flex flex-col items-center rounded-lg border border-transparent py-1 text-[10px] font-medium text-slate-400">
+        <i data-lucide="camera" class="h-4 w-4 mb-0.5"></i> Diet
+      </button>
+      <button data-nav="body" class="nav-btn flex flex-col items-center rounded-lg border border-transparent py-1 text-[10px] font-medium text-slate-400">
+        <i data-lucide="scan-face" class="h-4 w-4 mb-0.5"></i> Body
+      </button>
+      <button data-nav="adaptive" class="nav-btn flex flex-col items-center rounded-lg border border-transparent py-1 text-[10px] font-medium text-slate-400">
+        <i data-lucide="sparkles" class="h-4 w-4 mb-0.5"></i> Pro
+      </button>
+    </div>
+  </nav>
+
+  <!-- Account, Personalization & Live Cloud/AI Setup Modal -->
+  <div id="accountModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 p-4 backdrop-blur-sm overflow-y-auto">
+    <div class="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl my-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Account, Goals &amp; Live AI/Cloud Setup</h3>
+        <button id="closeAccountModalBtn" class="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+
+      <!-- 3 Account Tabs -->
+      <div class="mt-3 flex flex-wrap gap-1.5 border-b border-slate-800 pb-3">
+        <button id="accTabProfile" type="button" class="rounded-lg bg-teal-500/20 border border-teal-500/50 px-2.5 py-1.5 text-xs font-semibold text-teal-300">My Profile &amp; Goals</button>
+        <button id="accTabSwitch" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-300 hover:border-slate-500">Switch / Create</button>
+        <button id="accTabCloud" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-300 hover:border-slate-500">⚡ Gemini AI &amp; Supabase</button>
+      </div>
+
+      <!-- Tab 1: Edit Profile & Custom Typed Goals -->
+      <form id="profileForm" class="mt-4 space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="profName" class="block text-xs font-medium text-slate-300">Full Name</label>
+            <input id="profName" type="text" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-teal-400 focus:outline-none" />
+          </div>
+          <div>
+            <label for="profEmail" class="block text-xs font-medium text-slate-300">Email</label>
+            <input id="profEmail" type="email" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-teal-400 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label for="profAge" class="block text-xs font-medium text-slate-300">Age</label>
+            <input id="profAge" type="number" min="14" max="90" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-teal-400 focus:outline-none" />
+          </div>
+          <div>
+            <label for="profWeight" class="block text-xs font-medium text-slate-300">Weight (kg)</label>
+            <input id="profWeight" type="number" step="0.5" min="35" max="200" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-teal-400 focus:outline-none" />
+          </div>
+          <div>
+            <label for="profHeight" class="block text-xs font-medium text-slate-300">Height (cm)</label>
+            <input id="profHeight" type="number" min="120" max="230" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-teal-400 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="profGender" class="block text-xs font-medium text-slate-300">Biological Sex (BMR/RDA)</label>
+            <select id="profGender" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-teal-400 focus:outline-none">
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+            </select>
+          </div>
+          <div>
+            <label for="profActivity" class="block text-xs font-medium text-slate-300">Weekly Activity</label>
+            <select id="profActivity" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-teal-400 focus:outline-none">
+              <option value="1.2">Sedentary (Desk Job)</option>
+              <option value="1.375">Light (1–3 days/wk)</option>
+              <option value="1.55">Moderate (4–5 days/wk)</option>
+              <option value="1.725">High (6 days/wk Gym/Sport)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="profGoal" class="block text-xs font-medium text-slate-300">Goal Preset</label>
+            <select id="profGoal" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-teal-400 focus:outline-none">
+              <option value="cut">Fat Loss (-450 kcal)</option>
+              <option value="recomp">Body Recomposition</option>
+              <option value="bulk">Lean Muscle Gain (+280 kcal)</option>
+              <option value="hybrid">Hybrid Athlete Performance</option>
+              <option value="custom">Custom Typed Goal (Below)</option>
+            </select>
+          </div>
+          <div>
+            <label for="profDiet" class="block text-xs font-medium text-slate-300">Diet Preference</label>
+            <select id="profDiet" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-teal-400 focus:outline-none">
+              <option value="nonveg">Non-Vegetarian</option>
+              <option value="eggetarian">Eggetarian</option>
+              <option value="veg">Pure Vegetarian</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="profCustomGoal" class="block text-xs font-medium text-teal-300">Describe Your Custom Goal in Detail</label>
+          <textarea
+            id="profCustomGoal"
+            rows="2"
+            placeholder="e.g. Lose 5 kg belly fat in 12 weeks, build upper chest &amp; shoulders, 30 min max workout, mild left shoulder pain..."
+            class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-teal-400 focus:outline-none"
+          ></textarea>
+        </div>
+
+        <button type="submit" class="w-full rounded-xl bg-teal-500 py-2.5 text-xs font-bold text-slate-950 hover:bg-teal-400 transition">
+          Save Profile &amp; Recalculate Everything
+        </button>
+      </form>
+
+      <!-- Tab 2: Switch or Create New Account -->
+      <div id="accountSwitchPane" class="mt-4 hidden space-y-4">
+        <div>
+          <div class="text-xs font-semibold text-slate-300 mb-2">Saved Local Accounts (Tap to Switch)</div>
+          <div id="savedAccountsList" class="space-y-2"></div>
+        </div>
+
+        <form id="newAccountForm" class="space-y-2.5 border-t border-slate-800 pt-3">
+          <div class="text-xs font-semibold text-teal-300">Create New User Account</div>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="newAccName" type="text" placeholder="Name (e.g. Priya)" required class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-teal-400 focus:outline-none" />
+            <input id="newAccEmail" type="email" placeholder="Email (e.g. priya@fit.in)" required class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-teal-400 focus:outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="newAccGoal" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-teal-400 focus:outline-none">
+              <option value="custom">Custom Typed Goal</option>
+              <option value="cut">Goal: Fat Loss</option>
+              <option value="recomp">Goal: Body Recomp</option>
+              <option value="bulk">Goal: Lean Bulk</option>
+              <option value="hybrid">Goal: Hybrid Athlete</option>
+            </select>
+            <select id="newAccDiet" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-teal-400 focus:outline-none">
+              <option value="veg">Diet: Pure Veg</option>
+              <option value="eggetarian">Diet: Eggetarian</option>
+              <option value="nonveg">Diet: Non-Veg</option>
+            </select>
+          </div>
+          <textarea
+            id="newAccCustomGoal"
+            rows="2"
+            placeholder="Type your exact fitness goal in detail (timeline, target areas, injuries, time available)..."
+            class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-teal-400 focus:outline-none"
+          ></textarea>
+          <button type="submit" class="w-full rounded-xl bg-teal-500 py-2 text-xs font-bold text-slate-950 hover:bg-teal-400 transition">
+            Create Account &amp; Personalize App
+          </button>
+        </form>
+      </div>
+
+      <!-- Tab 3: Live Gemini Vision API + Supabase Cloud Sync (₹0 Free Tier) -->
+      <form id="cloudConfigForm" class="mt-4 hidden space-y-3">
+        <p class="text-xs text-slate-400">
+          Connect free-tier keys to activate <strong>real Gemini Vision AI</strong> on meal/body photos and <strong>Supabase cloud sync</strong> across devices. Keys stay stored privately on your device.
+        </p>
+
+        <div>
+          <label for="cfgGeminiKey" class="block text-xs font-semibold text-teal-300">Gemini API Key (Free at aistudio.google.com)</label>
+          <input id="cfgGeminiKey" type="password" placeholder="AIzaSy... (leave blank for offline demo mode)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-teal-400 focus:outline-none" />
+        </div>
+
+        <div class="border-t border-slate-800 pt-3 space-y-2.5">
+          <div class="text-xs font-semibold text-indigo-300">Supabase Cloud Backup (Free at supabase.com)</div>
+          <div>
+            <label for="cfgSupaUrl" class="block text-[11px] font-medium text-slate-400">Supabase Project URL</label>
+            <input id="cfgSupaUrl" type="url" placeholder="https://your-project.supabase.co" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-indigo-400 focus:outline-none" />
+          </div>
+          <div>
+            <label for="cfgSupaKey" class="block text-[11px] font-medium text-slate-400">Supabase Anon Public Key</label>
+            <input id="cfgSupaKey" type="password" placeholder="eyJhbGciOi..." class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-indigo-400 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button type="submit" class="flex-1 rounded-xl bg-teal-500 py-2.5 text-xs font-bold text-slate-950 hover:bg-teal-400 transition">
+            Save Keys
+          </button>
+          <button id="syncSupabaseNowBtn" type="button" class="rounded-xl border border-indigo-500/50 bg-indigo-500/20 px-4 py-2.5 text-xs font-bold text-indigo-200 hover:bg-indigo-500/30 transition">
+            Sync Cloud Now
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Barbell Plate Calculator Modal -->
+  <div id="plateModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Barbell Plate Calculator (20 kg Bar)</h3>
+        <button id="closePlateModalBtn" class="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+      <div class="mt-4">
+        <label for="plateTargetKg" class="block text-xs font-medium text-slate-300">Target Total Weight (kg)</label>
+        <input id="plateTargetKg" type="number" step="2.5" min="20" value="80" class="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base font-bold text-white focus:border-teal-400 focus:outline-none" />
+      </div>
+      <div class="mt-4 rounded-xl border border-slate-800 bg-slate-950 p-4">
+        <div class="text-xs font-medium text-slate-400">Load on EACH side of the bar:</div>
+        <div id="plateResultBadges" class="mt-2.5 flex flex-wrap gap-2"></div>
+        <div id="plateResultNote" class="mt-2 text-xs text-slate-400"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== MULTI-ACCOUNT STORE & CLOUD CONFIG ====================
+    const STORE_KEY = 'fitos_india_accounts_v4';
+    const CLOUD_CFG_KEY = 'fitos_india_cloud_cfg_v1';
+
+    let cloudCfg = { geminiKey: '', supaUrl: '', supaKey: '' };
+    try {
+      const savedCfg = localStorage.getItem(CLOUD_CFG_KEY);
+      if (savedCfg) cloudCfg = Object.assign(cloudCfg, JSON.parse(savedCfg));
+    } catch (e) {}
+
+    function saveCloudCfg() {
+      try {
+        localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg));
+      } catch (e) {}
+    }
+
+    const MODE_CONFIG = {
+      lifter: {
+        label: 'Hypertrophy Focus',
+        cardTitle: "Today's Lifter Focus: Upper Push Hypertrophy",
+        cardDesc: 'Progressive overload tracked offline. Check any set to auto-start your 90s rest timer.',
+        activityTitle: 'Gym Session Progress'
+      },
+      fatloss: {
+        label: 'Fat Loss & Daily Consistency',
+        cardTitle: "Today's Fat Loss Focus: Photo Meal Log + 8,000 Steps",
+        cardDesc: 'Stay inside your personalized calorie target using meal photo scans and Indian staples.',
+        activityTitle: 'Workout & Activity Progress'
+      },
+      hybrid: {
+        label: 'Strength + Cardio + Recovery',
+        cardTitle: "Today's Hybrid Focus: Strength + Zone-2 Recovery Run",
+        cardDesc: 'Balances lifting volume with aerobic fitness and daily micronutrient recovery.',
+        activityTitle: 'Hybrid Training Progress'
+      }
+    };
+
+    const WORKOUT_TEMPLATES = {
+      standard: {
+        label: 'Standard 45-Min Session',
+        exercises: [
+          { id: 'ex1', name: 'Incline Dumbbell Press', muscle: 'Upper Chest', prev: '22.5kg × 10', sets: [{ w: 22.5, r: 10, done: false }, { w: 22.5, r: 10, done: false }, { w: 22.5, r: 9, done: false }] },
+          { id: 'ex2', name: 'Barbell Flat Bench Press', muscle: 'Chest', prev: '70kg × 8', sets: [{ w: 70, r: 8, done: false }, { w: 70, r: 8, done: false }, { w: 70, r: 7, done: false }] },
+          { id: 'ex3', name: 'Overhead Cable Triceps Ext.', muscle: 'Triceps', prev: '25kg × 12', sets: [{ w: 25, r: 12, done: false }, { w: 25, r: 12, done: false }, { w: 25, r: 11, done: false }] },
+          { id: 'ex4', name: 'Lateral Raises (DB)', muscle: 'Side Delts', prev: '10kg × 15', sets: [{ w: 10, r: 15, done: false }, { w: 10, r: 15, done: false }, { w: 10, r: 14, done: false }] }
+        ]
+      },
+      express20: {
+        label: '20-Min Express Superset',
+        exercises: [
+          { id: 'ex1', name: 'Incline DB Press (Superset A)', muscle: 'Chest', prev: '22.5kg × 10', sets: [{ w: 22.5, r: 10, done: false }, { w: 22.5, r: 10, done: false }] },
+          { id: 'ex2', name: 'Dips / Push-Ups (Superset A)', muscle: 'Chest & Tri', prev: 'BW × 15', sets: [{ w: 0, r: 15, done: false }, { w: 0, r: 15, done: false }] },
+          { id: 'ex3', name: 'Lateral Raises (Drop Set)', muscle: 'Side Delts', prev: '10kg × 15', sets: [{ w: 10, r: 15, done: false }, { w: 7.5, r: 15, done: false }] }
+        ]
+      },
+      shoulder: {
+        label: 'Shoulder-Safe Rehab Swap',
+        exercises: [
+          { id: 'ex1', name: 'Neutral-Grip DB Floor Press', muscle: 'Chest (Low Shoulder Torque)', prev: '20kg × 10', sets: [{ w: 20, r: 10, done: false }, { w: 20, r: 10, done: false }, { w: 20, r: 10, done: false }] },
+          { id: 'ex2', name: 'Landmine Press (Single Arm)', muscle: 'Delts (Scapular Plane)', prev: '15kg × 10', sets: [{ w: 15, r: 10, done: false }, { w: 15, r: 10, done: false }, { w: 15, r: 10, done: false }] },
+          { id: 'ex3', name: 'Cable Rope Pushdown', muscle: 'Triceps', prev: '25kg × 12', sets: [{ w: 25, r: 12, done: false }, { w: 25, r: 12, done: false }] }
+        ]
+      },
+      home: {
+        label: 'No-Gym Bodyweight Swap',
+        exercises: [
+          { id: 'ex1', name: 'Decline Push-Ups', muscle: 'Upper Chest', prev: 'BW × 15', sets: [{ w: 0, r: 15, done: false }, { w: 0, r: 15, done: false }, { w: 0, r: 12, done: false }] },
+          { id: 'ex2', name: 'Pike Push-Ups', muscle: 'Shoulders', prev: 'BW × 10', sets: [{ w: 0, r: 10, done: false }, { w: 0, r: 10, done: false }, { w: 0, r: 10, done: false }] },
+          { id: 'ex3', name: 'Diamond Push-Ups', muscle: 'Triceps', prev: 'BW × 12', sets: [{ w: 0, r: 12, done: false }, { w: 0, r: 12, done: false }] }
+        ]
+      }
+    };
+
+    const INDIAN_FOOD_DB = [
+      { key: 'roti', diet: 'veg', aliases: ['roti', 'chapati', 'phulka'], name: 'Whole Wheat Roti (1 pc)', cal: 85, p: 3, c: 17, f: 0.6, micro: { fiber: 2.8, iron: 1.2, calcium: 14, vitC: 0, b12: 0, potassium: 110 } },
+      { key: 'dal', diet: 'veg', aliases: ['dal', 'daal', 'lentil'], name: 'Dal Tadka (1 katori)', cal: 150, p: 8, c: 20, f: 4, micro: { fiber: 4.5, iron: 2.4, calcium: 32, vitC: 4, b12: 0, potassium: 290 } },
+      { key: 'rice', diet: 'veg', aliases: ['rice', 'bhaat', 'chawal'], name: 'Cooked White Rice (1 katori)', cal: 175, p: 3.5, c: 38, f: 0.5, micro: { fiber: 0.6, iron: 0.4, calcium: 12, vitC: 0, b12: 0, potassium: 55 } },
+      { key: 'paneer', diet: 'veg', aliases: ['paneer', 'cottage cheese'], name: 'Paneer (100g)', per100g: true, cal: 265, p: 18, c: 4, f: 20, micro: { fiber: 0, iron: 0.4, calcium: 480, vitC: 0, b12: 0.8, potassium: 120 } },
+      { key: 'egg', diet: 'eggetarian', aliases: ['egg', 'eggs', 'boiled egg', 'boiled eggs', 'anda'], name: 'Boiled Whole Egg (1 pc)', cal: 75, p: 6.3, c: 0.6, f: 5.3, micro: { fiber: 0, iron: 0.9, calcium: 25, vitC: 0, b12: 0.6, potassium: 63 } },
+      { key: 'chicken', diet: 'nonveg', aliases: ['chicken', 'chicken breast'], name: 'Chicken Breast (100g)', per100g: true, cal: 165, p: 31, c: 0, f: 3.6, micro: { fiber: 0, iron: 1.0, calcium: 15, vitC: 0, b12: 0.3, potassium: 256 } },
+      { key: 'poha', diet: 'veg', aliases: ['poha'], name: 'Kanda Poha (1 bowl)', cal: 240, p: 5, c: 42, f: 6, micro: { fiber: 3.2, iron: 3.8, calcium: 28, vitC: 12, b12: 0, potassium: 180 } },
+      { key: 'idli', diet: 'veg', aliases: ['idli', 'idlis'], name: 'Steamed Idli (1 pc)', cal: 65, p: 2, c: 13, f: 0.4, micro: { fiber: 1.1, iron: 0.6, calcium: 16, vitC: 0, b12: 0, potassium: 48 } },
+      { key: 'curd', diet: 'veg', aliases: ['curd', 'dahi', 'yogurt'], name: 'Homemade Curd (1 katori)', cal: 95, p: 5, c: 6, f: 5, micro: { fiber: 0, iron: 0.1, calcium: 180, vitC: 1, b12: 0.7, potassium: 220 } },
+      { key: 'whey', diet: 'veg', aliases: ['whey', 'protein', 'scoop'], name: 'Whey Protein (1 scoop)', cal: 120, p: 24, c: 3, f: 1.5, micro: { fiber: 0.5, iron: 0.5, calcium: 140, vitC: 0, b12: 1.2, potassium: 160 } },
+      { key: 'soya', diet: 'veg', aliases: ['soya', 'soy', 'soya chunks'], name: 'Soya Chunks (50g dry)', cal: 172, p: 26, c: 16, f: 0.3, micro: { fiber: 6.5, iron: 5.2, calcium: 175, vitC: 0, b12: 0, potassium: 680 } },
+      { key: 'ghee', diet: 'veg', aliases: ['ghee', 'oil'], name: 'Desi Ghee (1 tsp)', cal: 45, p: 0, c: 0, f: 5, micro: { fiber: 0, iron: 0, calcium: 0, vitC: 0, b12: 0, potassium: 0 } },
+      { key: 'banana', diet: 'veg', aliases: ['banana', 'kela'], name: 'Banana (1 medium)', cal: 105, p: 1.3, c: 27, f: 0.4, micro: { fiber: 3.1, iron: 0.3, calcium: 6, vitC: 10, b12: 0, potassium: 422 } },
+      { key: 'sabzi', diet: 'veg', aliases: ['sabzi', 'palak', 'spinach', 'veg'], name: 'Mixed Veg / Palak Sabzi (1 katori)', cal: 110, p: 3.5, c: 12, f: 5.5, micro: { fiber: 4.2, iron: 3.1, calcium: 95, vitC: 28, b12: 0, potassium: 340 } }
+    ];
+
+    const PHOTO_PRESETS = {
+      thali: {
+        title: 'North Indian Veg Thali (Photo Scan)',
+        confidence: '95% Match',
+        items: ['2 × Whole Wheat Roti', '1 × Dal Tadka', '100g Paneer Bhurji', '1 × Palak Sabzi', '1 × Curd'],
+        cal: 690, p: 37.5, c: 72, f: 30.7,
+        micro: { fiber: 14.3, iron: 8.4, calcium: 801, vitC: 33, b12: 1.5, potassium: 1080 }
+      },
+      chicken: {
+        title: 'High-Protein Chicken Rice Bowl (Photo Scan)',
+        confidence: '96% Match',
+        items: ['150g Grilled Chicken Breast', '1.5 × Steamed Rice', '1 × Mixed Veg Salad', '1 × Curd'],
+        cal: 645, p: 60.2, c: 75, f: 14.6,
+        micro: { fiber: 5.1, iron: 5.3, calcium: 315, vitC: 29, b12: 1.2, potassium: 1026 }
+      },
+      breakfast: {
+        title: 'Desi Protein Breakfast Plate (Photo Scan)',
+        confidence: '93% Match',
+        items: ['3 × Boiled Whole Eggs', '1 × Kanda Poha', '1 × Banana'],
+        cal: 570, p: 25.2, c: 70.8, f: 22.3,
+        micro: { fiber: 6.3, iron: 6.8, calcium: 109, vitC: 22, b12: 1.8, potassium: 791 }
+      }
+    };
+
+    const BODY_PRESETS = {
+      recomp: {
+        condition: 'Moderate Body Fat · Recomposition Window',
+        bfRange: 'Est. 18–21% BF',
+        frameNote: 'Multi-angle assessment shows balanced limb structure with mild midsection softness and room to build upper-chest, lats, and lateral delt fullness.',
+        postureNote: 'Side view suggests slight forward-shoulder rounding; prioritize rear-delt pulls, face pulls, and thoracic extensions.',
+        calDelta: -150,
+        steps: [
+          'Nutrition: Hold a mild -150 kcal deficit with 1.9–2.0g/kg protein daily to drop waist fat while building lean mass.',
+          'Training: Run a 4–5 day progressive hypertrophy split emphasizing incline pressing, weighted rows, and lateral raises.',
+          'Cardio: Hit 8,000–9,000 daily steps + 2 × 20-min Zone-2 walks post-workout.',
+          'Checkpoint: Re-upload Front/Side/Back photos in 4 weeks; adjust calories by 100 kcal if waist stalls.'
+        ]
+      },
+      cut: {
+        condition: 'Elevated Body Fat · Fat-Loss Priority',
+        bfRange: 'Est. 24–28% BF',
+        frameNote: 'Multi-angle check indicates higher midsection fat storage; a focused 12-week fat-loss phase will visibly sharpen definition and health markers.',
+        postureNote: 'Keep lower-back neutral on hinges; prioritize core bracing and low-impact incline walking to protect knees.',
+        calDelta: -450,
+        steps: [
+          'Nutrition: Target a consistent -450 kcal daily deficit with high-satiety Indian meals (dal, sabzi, paneer/chicken, high fiber).',
+          'Training: Lift 3–4 days/week (compound movements) to preserve 100% of existing muscle while losing fat.',
+          'Cardio: Build up to 9,000–10,000 daily steps; add 15 min incline treadmill walk after lifting.',
+          'Checkpoint: Aim for 0.4–0.6 kg/week scale drop with bi-weekly multi-angle photo check-ins.'
+        ]
+      },
+      bulk: {
+        condition: 'Lean Frame · Hypertrophy Surplus Ready',
+        bfRange: 'Est. 12–15% BF',
+        frameNote: 'Front, side, and back views show lean definition with low body fat—an ideal baseline for a controlled lean bulk.',
+        postureNote: 'Balanced alignment across angles; focus on progressive overload across upper chest, back width, and quads.',
+        calDelta: +280,
+        steps: [
+          'Nutrition: Eat a controlled +250 to +300 kcal surplus above TDEE with 1.8g/kg protein and carb-rich pre/post-workout meals.',
+          'Training: Push progressive overload (+2.5 kg or +1 rep weekly) across 4–6 structured hypertrophy sessions.',
+          'Recovery: Protect 7.5–8 hours of sleep nightly; keep steps around 7,000 for cardiovascular health.',
+          'Checkpoint: Target +0.2–0.3 kg/week weight gain; re-scan 3 angles in 4 weeks to keep fat gain minimal.'
+        ]
+      }
+    };
+
+    function createDefaultWeeklyPlan() {
+      return [
+        {
+          day: 'Monday', short: 'Mon', focus: 'Back + Triceps', durationMin: 55, status: 'done',
+          note: 'Pull-ups, Barbell Row, Rope Pushdown',
+          exercises: [
+            { name: 'Weighted Pull-Ups / Lat Pulldown', muscle: 'Back', prev: '55 kg × 10', sets: [{ w: 55, r: 10, done: true }, { w: 55, r: 10, done: true }, { w: 55, r: 9, done: true }] },
+            { name: 'Barbell Bent-Over Row', muscle: 'Mid-Back', prev: '60 kg × 8', sets: [{ w: 60, r: 8, done: true }, { w: 60, r: 8, done: true }, { w: 60, r: 8, done: true }] },
+            { name: 'Cable Rope Tricep Pushdown', muscle: 'Triceps', prev: '25 kg × 12', sets: [{ w: 25, r: 12, done: true }, { w: 25, r: 12, done: true }, { w: 25, r: 12, done: true }] }
+          ]
+        },
+        {
+          day: 'Tuesday', short: 'Tue', focus: 'Chest + Biceps', durationMin: 55, status: 'scheduled',
+          note: 'Bench Press, Incline DB Press, EZ-Bar Curl',
+          exercises: [
+            { name: 'Barbell Flat Bench Press', muscle: 'Chest', prev: '60 kg × 8', sets: [{ w: 60, r: 8, done: false }, { w: 62.5, r: 8, done: false }, { w: 62.5, r: 8, done: false }] },
+            { name: 'Incline Dumbbell Press', muscle: 'Upper Chest', prev: '22.5 kg × 10', sets: [{ w: 22.5, r: 10, done: false }, { w: 22.5, r: 10, done: false }, { w: 22.5, r: 10, done: false }] },
+            { name: 'EZ-Bar Bicep Curl', muscle: 'Biceps', prev: '25 kg × 12', sets: [{ w: 25, r: 12, done: false }, { w: 25, r: 12, done: false }, { w: 25, r: 10, done: false }] },
+            { name: 'Incline Hammer Curls', muscle: 'Brachialis', prev: '12.5 kg × 12', sets: [{ w: 12.5, r: 12, done: false }, { w: 12.5, r: 12, done: false }, { w: 12.5, r: 12, done: false }] }
+          ]
+        },
+        {
+          day: 'Wednesday', short: 'Wed', focus: 'Legs + Core', durationMin: 55, status: 'scheduled',
+          note: 'Back Squat, RDL, Leg Press, Hanging Leg Raise',
+          exercises: [
+            { name: 'Barbell Back Squat', muscle: 'Quads & Glutes', prev: '80 kg × 8', sets: [{ w: 80, r: 8, done: false }, { w: 80, r: 8, done: false }, { w: 80, r: 8, done: false }] },
+            { name: 'Romanian Deadlift (RDL)', muscle: 'Hamstrings', prev: '70 kg × 10', sets: [{ w: 70, r: 10, done: false }, { w: 70, r: 10, done: false }, { w: 70, r: 10, done: false }] },
+            { name: 'Hanging Knee/Leg Raises', muscle: 'Core', prev: 'BW × 15', sets: [{ w: 0, r: 15, done: false }, { w: 0, r: 15, done: false }, { w: 0, r: 15, done: false }] }
+          ]
+        },
+        {
+          day: 'Thursday', short: 'Thu', focus: 'Shoulders + Traps', durationMin: 45, status: 'scheduled',
+          note: 'Overhead Press, Lateral Raises, Face Pulls',
+          exercises: [
+            { name: 'Seated Dumbbell Shoulder Press', muscle: 'Delts', prev: '20 kg × 10', sets: [{ w: 20, r: 10, done: false }, { w: 20, r: 10, done: false }, { w: 20, r: 10, done: false }] },
+            { name: 'Cable Lateral Raises', muscle: 'Side Delts', prev: '7.5 kg × 15', sets: [{ w: 7.5, r: 15, done: false }, { w: 7.5, r: 15, done: false }, { w: 7.5, r: 15, done: false }] },
+            { name: 'Rope Face Pulls', muscle: 'Rear Delts', prev: '20 kg × 15', sets: [{ w: 20, r: 15, done: false }, { w: 20, r: 15, done: false }, { w: 20, r: 15, done: false }] }
+          ]
+        },
+        {
+          day: 'Friday', short: 'Fri', focus: 'Upper Hypertrophy + Arms', durationMin: 50, status: 'scheduled',
+          note: 'Cable Fly, Seated Row, Superset Arms',
+          exercises: [
+            { name: 'Seated Cable Row', muscle: 'Back', prev: '55 kg × 12', sets: [{ w: 55, r: 12, done: false }, { w: 55, r: 12, done: false }, { w: 55, r: 12, done: false }] },
+            { name: 'Cable Chest Fly', muscle: 'Chest', prev: '15 kg × 15', sets: [{ w: 15, r: 15, done: false }, { w: 15, r: 15, done: false }, { w: 15, r: 15, done: false }] },
+            { name: 'Dumbbell Curl + Overhead Tricep Superset', muscle: 'Arms', prev: '15 kg × 12', sets: [{ w: 15, r: 12, done: false }, { w: 15, r: 12, done: false }, { w: 15, r: 12, done: false }] }
+          ]
+        },
+        {
+          day: 'Saturday', short: 'Sat', focus: 'Lower Conditioning + Abs', durationMin: 45, status: 'scheduled',
+          note: 'Bulgarian Split Squat, Calf Raises, Zone 2 Walk',
+          exercises: [
+            { name: 'Bulgarian Split Squats', muscle: 'Quads/Glutes', prev: '15 kg × 10', sets: [{ w: 15, r: 10, done: false }, { w: 15, r: 10, done: false }, { w: 15, r: 10, done: false }] },
+            { name: 'Standing Calf Raises', muscle: 'Calves', prev: '40 kg × 15', sets: [{ w: 40, r: 15, done: false }, { w: 40, r: 15, done: false }, { w: 40, r: 15, done: false }] },
+            { name: 'Incline Treadmill Brisk Walk (15m)', muscle: 'Conditioning', prev: '15 min', sets: [{ w: 0, r: 15, done: false }] }
+          ]
+        },
+        {
+          day: 'Sunday', short: 'Sun', focus: 'Active Recovery & Mobility', durationMin: 20, status: 'rest',
+          note: '8,000 steps + shoulder/hip mobility stretch',
+          exercises: []
+        }
+      ];
+    }
+
+    function createAccountData(profile) {
+      const modeMap = { cut: 'fatloss', recomp: 'lifter', bulk: 'lifter', hybrid: 'hybrid', custom: 'lifter' };
+      return {
+        profile: Object.assign({
+          name: 'Mahargha',
+          email: 'mahargha@fitos.in',
+          age: 26,
+          gender: 'male',
+          weight: 74,
+          height: 175,
+          activity: 1.55,
+          goal: 'recomp',
+          diet: 'nonveg',
+          customGoal: 'Build lean upper-body muscle while trimming lower-belly fat in 45-minute gym sessions.'
+        }, profile),
+        view: 'today',
+        mode: modeMap[profile?.goal || 'recomp'] || 'lifter',
+        isPro: false,
+        sleep: 'good',
+        energy: 'fresh',
+        customCalOverride: null,
+        swapMode: 'standard',
+        exercises: JSON.parse(JSON.stringify(WORKOUT_TEMPLATES.standard.exercises)),
+        meals: [
+          {
+            id: 101,
+            name: '3 × Boiled Whole Egg (1 pc)',
+            source: 'Quick Log',
+            cal: 225, p: 18.9, c: 1.8, f: 15.9,
+            micro: { fiber: 0, iron: 2.7, calcium: 75, vitC: 0, b12: 1.8, potassium: 189 }
+          },
+          {
+            id: 102,
+            name: '1 × Kanda Poha (1 bowl)',
+            source: 'Quick Log',
+            cal: 240, p: 5, c: 42, f: 6,
+            micro: { fiber: 3.2, iron: 3.8, calcium: 28, vitC: 12, b12: 0, potassium: 180 }
+          }
+        ],
+        bodyCheckins: [],
+        workoutSubTab: 'session',
+        weeklyPlan: createDefaultWeeklyPlan(),
+        trainerMessages: []
+      };
+    }
+
+    function defaultStore() {
+      const demo = createAccountData({ name: 'Mahargha', email: 'mahargha@fitos.in', goal: 'recomp', diet: 'nonveg' });
+      const vegDemo = createAccountData({
+        name: 'Ananya (Veg Fat Loss)',
+        email: 'ananya@fitos.in',
+        age: 24,
+        gender: 'female',
+        weight: 62,
+        height: 162,
+        activity: 1.375,
+        goal: 'cut',
+        diet: 'veg',
+        customGoal: 'Lose 5 kg sustainably on home-cooked vegetarian meals with 30-min home workouts.'
+      });
+      vegDemo.meals = [
+        {
+          id: 201,
+          name: '2 × Steamed Idli + 1 × Dal Tadka',
+          source: 'Photo Scan',
+          cal: 280, p: 12, c: 46, f: 4.8,
+          micro: { fiber: 6.7, iron: 3.6, calcium: 64, vitC: 4, b12: 0, potassium: 386 }
+        }
+      ];
+      return {
+        activeEmail: demo.profile.email,
+        accounts: {
+          [demo.profile.email]: demo,
+          [vegDemo.profile.email]: vegDemo
+        }
+      };
+    }
+
+    let store = defaultStore();
+    try {
+      const saved = localStorage.getItem(STORE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.activeEmail && parsed.accounts && parsed.accounts[parsed.activeEmail]) {
+          store = parsed;
+        }
+      }
+    } catch (e) {}
+
+    function getUser() {
+      const u = store.accounts[store.activeEmail];
+      if (!Array.isArray(u.bodyCheckins)) u.bodyCheckins = [];
+      if (!Array.isArray(u.weeklyPlan) || u.weeklyPlan.length !== 7) u.weeklyPlan = createDefaultWeeklyPlan();
+      if (!Array.isArray(u.trainerMessages)) u.trainerMessages = [];
+      if (!u.workoutSubTab) u.workoutSubTab = 'session';
+      return u;
+    }
+
+    function saveStore() {
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify(store));
+      } catch (e) {}
+    }
+
+    // ==================== LIVE GEMINI VISION & SUPABASE HOOKS ====================
+    function stripDataUrl(dataUrl) {
+      const idx = dataUrl.indexOf(',');
+      const mimeMatch = dataUrl.match(/^data:([^;]+);base64,/);
+      return {
+        mimeType: mimeMatch ? mimeMatch[1] : 'image/jpeg',
+        data: idx !== -1 ? dataUrl.slice(idx + 1) : dataUrl
+      };
+    }
+
+    async function callGeminiVisionJSON(promptText, imageDataUrls) {
+      if (!cloudCfg.geminiKey) return null;
+      const parts = [{ text: promptText }];
+      imageDataUrls.forEach(url => {
+        const parsed = stripDataUrl(url);
+        parts.push({ inline_data: { mime_type: parsed.mimeType, data: parsed.data } });
+      });
+
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(cloudCfg.geminiKey)}`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts }],
+          generationConfig: { responseMimeType: 'application/json' }
+        })
+      });
+      if (!res.ok) throw new Error(`Gemini API HTTP ${res.status}`);
+      const json = await res.json();
+      const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawText) throw new Error('Empty Gemini response');
+      return JSON.parse(rawText);
+    }
+
+    async function callGeminiTextJSON(promptText) {
+      return callGeminiVisionJSON(promptText, []);
+    }
+
+    async function syncUserToSupabase() {
+      if (!cloudCfg.supaUrl || !cloudCfg.supaKey) {
+        showToast('Enter Supabase URL & Anon Key first to enable cloud sync.');
+        return;
+      }
+      const user = getUser();
+      const cleanUrl = cloudCfg.supaUrl.replace(/\/+$/, '');
+      try {
+        const res = await fetch(`${cleanUrl}/rest/v1/fitos_profiles`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': cloudCfg.supaKey,
+            'Authorization': `Bearer ${cloudCfg.supaKey}`,
+            'Prefer': 'resolution=merge-duplicates'
+          },
+          body: JSON.stringify({
+            email: user.profile.email,
+            name: user.profile.name,
+            profile_json: user.profile,
+            state_json: {
+              mode: user.mode,
+              meals: user.meals,
+              exercises: user.exercises,
+              weeklyPlan: user.weeklyPlan,
+              bodyCheckins: user.bodyCheckins
+            },
+            updated_at: new Date().toISOString()
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        showToast(`Synced ${user.profile.name}'s account to Supabase cloud!`);
+      } catch (err) {
+        showToast('Cloud sync failed — verify Supabase URL, key & fitos_profiles table.');
+      }
+    }
+
+    // ==================== PERSONALIZED BMR / TDEE / CUSTOM GOAL PARSER ====================
+    function inferGoalIntentFromText(text, presetGoal) {
+      const t = (text || '').toLowerCase();
+      if (presetGoal && presetGoal !== 'custom') return presetGoal;
+      if (/lose|fat|belly|cut|slim|weight loss|lean out/.test(t)) return 'cut';
+      if (/bulk|gain|mass|bigger|size|hypertrophy/.test(t)) return 'bulk';
+      if (/run|marathon|stamina|hybrid|endurance|cardio/.test(t)) return 'hybrid';
+      return 'recomp';
+    }
+
+    function getPersonalizedTargets(user) {
+      const p = user.profile;
+      const bmr = p.gender === 'female'
+        ? (10 * p.weight) + (6.25 * p.height) - (5 * p.age) - 161
+        : (10 * p.weight) + (6.25 * p.height) - (5 * p.age) + 5;
+      const tdee = Math.round(bmr * Number(p.activity || 1.55));
+
+      const effectiveGoal = inferGoalIntentFromText(p.customGoal, p.goal);
+      let baseCals = tdee;
+      if (effectiveGoal === 'cut') baseCals = Math.max(1300, tdee - 450);
+      if (effectiveGoal === 'bulk') baseCals = tdee + 280;
+      if (effectiveGoal === 'hybrid') baseCals = tdee + 100;
+
+      const protPerKg = effectiveGoal === 'cut' ? 2.0 : effectiveGoal === 'bulk' ? 1.8 : 1.9;
+      const baseProtein = Math.round(p.weight * protPerKg);
+
+      const microRDA = {
+        fiber: p.gender === 'female' ? 25 : 35,
+        iron: p.gender === 'female' ? 18 : 10,
+        calcium: 1000,
+        vitC: p.gender === 'female' ? 75 : 90,
+        b12: 2.4,
+        potassium: p.gender === 'female' ? 2600 : 3400
+      };
+
+      const cfg = MODE_CONFIG[user.mode] || MODE_CONFIG.lifter;
+      let cals = user.customCalOverride || baseCals;
+      let headline = 'Green Light: Push progressive overload (+2.5 kg on compounds)';
+      let advice = 'Your sleep and energy are strong. Complete all planned sets and hit your personalized protein floor.';
+
+      const customLower = (p.customGoal || '').toLowerCase();
+      if (/shoulder|knee|back|pain|injury/.test(customLower)) {
+        advice += ' Note: Use the 1-Tap Injury Swap in the Workout tab to protect joints mentioned in your custom goal.';
+      } else if (/20 min|25 min|30 min|short|busy/.test(customLower)) {
+        advice += ' Note: Your custom goal mentions limited time — try the 20-Min Express Superset in Workout.';
+      }
+
+      if (user.energy === 'fatigued' || user.sleep === 'low') {
+        cals += 120;
+        headline = 'Recovery Cue: Trim 1 working set & add +120 kcal carbs';
+        advice = 'Low sleep or high fatigue detected. Keep intensity crisp, drop junk volume, and prioritize recovery carbs.';
+      } else if (user.energy === 'moderate' || user.sleep === 'mid') {
+        headline = 'Steady Session: Match last week’s weights with clean form';
+        advice = 'Moderate readiness. Hold current loads (RPE 7.5–8) rather than forcing risky PR attempts today.';
+      }
+
+      return { bmr: Math.round(bmr), tdee, cals, protein: baseProtein, microRDA, effectiveGoal, headline, advice, cfg };
+    }
+
+    // ==================== TOAST ====================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    // ==================== REST TIMER ====================
+    let restPresetSec = 90;
+    let restRemainingSec = 90;
+    let restRunning = false;
+    let restInterval = null;
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function updateTimerUI() {
+      document.getElementById('restTimerDisplay').textContent = formatTime(restRemainingSec);
+      document.getElementById('toggleRestBtn').textContent = restRunning ? 'Pause' : 'Start';
+    }
+
+    function startRestTimer(seconds) {
+      if (typeof seconds === 'number') restRemainingSec = seconds;
+      if (restInterval) clearInterval(restInterval);
+      restRunning = true;
+      updateTimerUI();
+      restInterval = setInterval(() => {
+        if (restRemainingSec > 0) {
+          restRemainingSec -= 1;
+          updateTimerUI();
+        } else {
+          clearInterval(restInterval);
+          restInterval = null;
+          restRunning = false;
+          updateTimerUI();
+          showToast('Rest complete — time for your next set!');
+        }
+      }, 1000);
+    }
+
+    function stopRestTimer() {
+      if (restInterval) {
+        clearInterval(restInterval);
+        restInterval = null;
+      }
+      restRunning = false;
+      updateTimerUI();
+    }
+
+    // ==================== MEAL PHOTO SCANNER (LIVE GEMINI OR DEMO) ====================
+    let currentPhotoScan = null;
+    let currentPhotoMult = 1;
+
+    function renderPhotoScanPanel() {
+      const emptyEl = document.getElementById('photoScanEmpty');
+      const resEl = document.getElementById('photoScanResult');
+      if (!currentPhotoScan) {
+        emptyEl.classList.remove('hidden');
+        resEl.classList.add('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+      resEl.classList.remove('hidden');
+
+      const s = currentPhotoScan;
+      const m = currentPhotoMult;
+      document.getElementById('scanMealTitle').textContent = s.title;
+      document.getElementById('scanConfidence').textContent = s.confidence;
+
+      document.querySelectorAll('.scan-mult-btn').forEach(btn => {
+        const active = parseFloat(btn.dataset.mult) === m;
+        btn.className = active
+          ? 'scan-mult-btn rounded border border-teal-500 bg-teal-500/20 px-2 py-0.5 text-[11px] font-bold text-teal-300'
+          : 'scan-mult-btn rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300';
+      });
+
+      document.getElementById('scanDetectedItems').innerHTML = (s.items || [])
+        .map(it => `<span class="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-[11px] text-slate-200">${it}</span>`)
+        .join('');
+
+      document.getElementById('scanKcal').textContent = Math.round((s.cal || 0) * m);
+      document.getElementById('scanProt').textContent = `${((s.p || 0) * m).toFixed(1)}g`;
+      document.getElementById('scanCarbs').textContent = `${((s.c || 0) * m).toFixed(1)}g`;
+      document.getElementById('scanFats').textContent = `${((s.f || 0) * m).toFixed(1)}g`;
+
+      const miObj = s.micro || { fiber: 0, iron: 0, calcium: 0, vitC: 0, b12: 0, potassium: 0 };
+      const microItems = [
+        { label: 'Fiber', val: `${((miObj.fiber || 0) * m).toFixed(1)}g` },
+        { label: 'Iron', val: `${((miObj.iron || 0) * m).toFixed(1)}mg` },
+        { label: 'Calcium', val: `${Math.round((miObj.calcium || 0) * m)}mg` },
+        { label: 'Vit C', val: `${Math.round((miObj.vitC || 0) * m)}mg` },
+        { label: 'Vit B12', val: `${((miObj.b12 || 0) * m).toFixed(1)}µg` },
+        { label: 'Potassium', val: `${Math.round((miObj.potassium || 0) * m)}mg` }
+      ];
+      document.getElementById('scanMicrosGrid').innerHTML = microItems.map(mi => `
+        <div class="flex items-center justify-between rounded-lg bg-slate-950/70 px-2 py-1">
+          <span class="text-slate-400">${mi.label}</span>
+          <span class="font-mono font-semibold text-teal-300">${mi.val}</span>
+        </div>
+      `).join('');
+    }
+
+    async function runMealPhotoAnalysis(presetKey, customImageUrl, customTitle) {
+      const user = getUser();
+      const chosenKey = presetKey || (user.profile.diet === 'veg' ? 'thali' : user.profile.diet === 'eggetarian' ? 'breakfast' : 'chicken');
+      const basePreset = PHOTO_PRESETS[chosenKey] || PHOTO_PRESETS.thali;
+
+      const previewWrap = document.getElementById('photoPreviewWrap');
+      const previewImg = document.getElementById('photoPreviewImg');
+      const emptyPrompt = document.getElementById('photoEmptyPrompt');
+      const scanOverlay = document.getElementById('scanOverlay');
+
+      if (customImageUrl) {
+        previewImg.src = customImageUrl;
+      } else {
+        const svgColor = chosenKey === 'thali' ? '#0f766e' : chosenKey === 'chicken' ? '#b45309' : '#4338ca';
+        const svgLabel = encodeURIComponent(basePreset.title.replace(' (Photo Scan)', ''));
+        previewImg.src = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200"><rect width="400" height="200" fill="%230f172a"/><circle cx="200" cy="100" r="74" fill="${svgColor}" opacity="0.28" stroke="%232dd4bf" stroke-width="2"/><circle cx="170" cy="86" r="24" fill="%23f59e0b" opacity="0.75"/><circle cx="228" cy="90" r="28" fill="%2310b981" opacity="0.75"/><circle cx="200" cy="132" r="20" fill="%23f43f5e" opacity="0.75"/><text x="200" y="188" text-anchor="middle" fill="%23cbd5e1" font-family="sans-serif" font-size="13" font-weight="600">${svgLabel}</text></svg>`;
+      }
+      previewWrap.classList.remove('hidden');
+      emptyPrompt.classList.add('hidden');
+      scanOverlay.classList.remove('hidden');
+
+      // Use real Gemini Vision API if user uploaded a photo AND configured a Gemini API key
+      if (customImageUrl && cloudCfg.geminiKey) {
+        try {
+          const prompt = `Analyze this meal photo (Indian or global dish). Return strict JSON with keys:
+{ "title": string, "confidence": "Gemini Live", "items": [string], "cal": number, "p": number, "c": number, "f": number, "micro": { "fiber": number, "iron": number, "calcium": number, "vitC": number, "b12": number, "potassium": number } }`;
+          const aiData = await callGeminiVisionJSON(prompt, [customImageUrl]);
+          if (aiData && typeof aiData.cal === 'number') {
+            scanOverlay.classList.add('hidden');
+            currentPhotoMult = 1;
+            currentPhotoScan = aiData;
+            renderPhotoScanPanel();
+            showToast('Live Gemini Vision analyzed your meal photo!');
+            return;
+          }
+        } catch (err) {
+          showToast('Gemini API error — showing fallback estimate. Check your key.');
+        }
+      }
+
+      // Fallback instant simulation
+      setTimeout(() => {
+        scanOverlay.classList.add('hidden');
+        currentPhotoMult = 1;
+        currentPhotoScan = {
+          title: customTitle || basePreset.title,
+          confidence: basePreset.confidence,
+          items: basePreset.items,
+          cal: basePreset.cal,
+          p: basePreset.p,
+          c: basePreset.c,
+          f: basePreset.f,
+          micro: Object.assign({}, basePreset.micro)
+        };
+        renderPhotoScanPanel();
+        showToast('Meal photo analyzed: macros & 6 micronutrients ready!');
+      }, 650);
+    }
+
+    // ==================== MULTI-PHOTO BODY CONDITION SCANNER ====================
+    let uploadedBodyPhotos = []; // Array of { id, label, dataUrl }
+    let currentBodyScan = null;
+
+    function renderBodyPhotoQueue() {
+      const wrap = document.getElementById('bodyPhotoGridWrap');
+      const grid = document.getElementById('bodyPhotoThumbGrid');
+      const countLbl = document.getElementById('bodyPhotoCountLabel');
+
+      if (!uploadedBodyPhotos.length) {
+        wrap.classList.add('hidden');
+        grid.innerHTML = '';
+        return;
+      }
+
+      wrap.classList.remove('hidden');
+      countLbl.textContent = `${uploadedBodyPhotos.length} / 4 Body Photo${uploadedBodyPhotos.length > 1 ? 's' : ''} Ready`;
+      const angleNames = ['Front View', 'Side View', 'Back View', 'Extra Angle'];
+      grid.innerHTML = uploadedBodyPhotos.map((ph, idx) => `
+        <div class="relative overflow-hidden rounded-xl border border-slate-700 bg-slate-900">
+          <img src="${ph.dataUrl}" alt="${ph.label || angleNames[idx] || 'Body photo'}" class="h-28 w-full object-cover" />
+          <span class="absolute bottom-1 left-1 rounded bg-slate-950/80 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-200">${ph.label || angleNames[idx] || `Angle ${idx + 1}`}</span>
+          <button type="button" data-rmbodyphoto="${ph.id}" class="rm-body-photo-btn absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-slate-950/85 text-[10px] font-bold text-rose-300 hover:bg-rose-600 hover:text-white">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function renderBodyScanPanel() {
+      const user = getUser();
+      const emptyEl = document.getElementById('bodyScanEmpty');
+      const resEl = document.getElementById('bodyScanResult');
+
+      if (!currentBodyScan) {
+        emptyEl.classList.remove('hidden');
+        resEl.classList.add('hidden');
+      } else {
+        emptyEl.classList.add('hidden');
+        resEl.classList.remove('hidden');
+        const b = currentBodyScan;
+        const { tdee } = getPersonalizedTargets(user);
+        const recCals = Math.max(1300, tdee + (Number(b.calDelta) || 0));
+
+        document.getElementById('bodyConditionTitle').textContent = b.condition;
+        document.getElementById('bodyBfBadge').textContent = b.bfRange;
+        const photoCountNote = b.photoCount ? ` (${b.photoCount} photo${b.photoCount > 1 ? 's' : ''} analyzed)` : '';
+        document.getElementById('bodyGoalContext').textContent = user.profile.customGoal
+          ? `Tailored to: "${user.profile.customGoal.slice(0, 70)}${user.profile.customGoal.length > 70 ? '…' : ''}"${photoCountNote}`
+          : `Recommended Target: ${recCals} kcal/day${photoCountNote}`;
+        document.getElementById('bodyFrameNote').textContent = b.frameNote;
+        document.getElementById('bodyPostureNote').textContent = b.postureNote;
+
+        const stepsWithTarget = [
+          `Target Intake: ~${recCals.toLocaleString()} kcal/day (${b.calDelta >= 0 ? '+' : ''}${b.calDelta} kcal vs your ${tdee} TDEE).`,
+          ...(b.steps || [])
+        ];
+        document.getElementById('bodyActionSteps').innerHTML = stepsWithTarget
+          .map(st => `<li class="flex items-start gap-2"><span class="text-teal-400 font-bold">→</span><span>${st}</span></li>`)
+          .join('');
+      }
+
+      const histEl = document.getElementById('bodyHistoryList');
+      if (!user.bodyCheckins.length) {
+        histEl.innerHTML = '<p class="text-xs text-slate-500">No body check-ins saved yet. Upload 1–4 photos above and click "Save Body Check-In" to track your progress.</p>';
+      } else {
+        histEl.innerHTML = user.bodyCheckins.map(c => `
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-3.5 py-2.5">
+            <div>
+              <div class="text-xs font-bold text-white">${c.condition} <span class="ml-1.5 text-indigo-300">(${c.bfRange})</span></div>
+              <div class="text-[11px] text-slate-400">${c.date} · ${c.photoCount || 1} photo(s) · Weight: ${c.weight} kg · Target: ${c.targetCals} kcal/day</div>
+            </div>
+            <span class="rounded bg-teal-500/15 px-2 py-0.5 text-[10px] font-bold text-teal-300">Saved</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    async function analyzeBodyPhotos(presetKey) {
+      const user = getUser();
+      const { effectiveGoal } = getPersonalizedTargets(user);
+      const chosenKey = presetKey || (effectiveGoal === 'cut' ? 'cut' : effectiveGoal === 'bulk' ? 'bulk' : 'recomp');
+      const preset = BODY_PRESETS[chosenKey] || BODY_PRESETS.recomp;
+      const loadingEl = document.getElementById('bodyScanLoading');
+
+      loadingEl.classList.remove('hidden');
+
+      // Real multi-image Gemini Vision API if user uploaded real photos AND entered Gemini key
+      const realPhotoUrls = uploadedBodyPhotos.filter(p => !p.isSample).map(p => p.dataUrl);
+      if (realPhotoUrls.length > 0 && cloudCfg.geminiKey) {
+        try {
+          const p = user.profile;
+          const prompt = `You are a supportive, evidence-based fitness & physique coach (non-medical). Analyze these ${realPhotoUrls.length} body photo(s) together for a ${p.age}yo ${p.gender}, ${p.weight}kg, ${p.height}cm, diet: ${p.diet}, custom goal: "${p.customGoal || p.goal}".
+Return strict JSON with keys:
+{ "condition": string, "bfRange": string, "frameNote": string, "postureNote": string, "calDelta": number, "steps": [string, string, string, string] }`;
+          const aiRes = await callGeminiVisionJSON(prompt, realPhotoUrls);
+          if (aiRes && aiRes.condition && Array.isArray(aiRes.steps)) {
+            loadingEl.classList.add('hidden');
+            currentBodyScan = Object.assign({ photoCount: realPhotoUrls.length }, aiRes);
+            renderBodyScanPanel();
+            showToast(`Live Gemini Vision analyzed ${realPhotoUrls.length} body photo(s)!`);
+            return;
+          }
+        } catch (err) {
+          showToast('Gemini API error — showing fallback assessment. Check your key.');
+        }
+      }
+
+      // Fallback instant multi-angle assessment
+      setTimeout(() => {
+        loadingEl.classList.add('hidden');
+        const count = Math.max(1, uploadedBodyPhotos.length);
+        currentBodyScan = Object.assign({ key: chosenKey, photoCount: count }, preset);
+        renderBodyScanPanel();
+        showToast(`Multi-angle body assessment (${count} photo${count > 1 ? 's' : ''}) ready!`);
+      }, 750);
+    }
+
+    function loadSampleMultiBodySet(presetKey) {
+      const angles = ['Front View', 'Side View', 'Back View'];
+      const colors = ['#2dd4bf', '#818cf8', '#38bdf8'];
+      uploadedBodyPhotos = angles.map((ang, i) => ({
+        id: Date.now() + i,
+        label: ang,
+        isSample: true,
+        dataUrl: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><rect width="240" height="160" fill="%230f172a"/><circle cx="120" cy="44" r="16" fill="${encodeURIComponent(colors[i])}" opacity="0.55"/><path d="M90 70 Q120 62 150 70 L142 126 L98 126 Z" fill="${encodeURIComponent(colors[i])}" opacity="0.3" stroke="${encodeURIComponent(colors[i])}" stroke-width="2"/><text x="120" y="148" text-anchor="middle" fill="%23cbd5e1" font-family="sans-serif" font-size="12" font-weight="600">${encodeURIComponent(ang)}</text></svg>`
+      }));
+      renderBodyPhotoQueue();
+      analyzeBodyPhotos(presetKey);
+    }
+
+    // ==================== RENDER FUNCTIONS ====================
+    function renderHeaderAndNav() {
+      const user = getUser();
+      const firstLetter = (user.profile.name || 'U').trim().charAt(0).toUpperCase();
+      document.getElementById('headerAvatar').textContent = firstLetter;
+      document.getElementById('headerUserName').textContent = user.profile.name.split(' ')[0];
+
+      const hasAi = Boolean(cloudCfg.geminiKey);
+      const hasCloud = Boolean(cloudCfg.supaUrl && cloudCfg.supaKey);
+      document.getElementById('headerUserSubtitle').textContent =
+        hasAi && hasCloud ? 'Live Gemini AI + Cloud' : hasAi ? 'Live Gemini AI Active' : hasCloud ? 'Supabase Cloud Active' : `${user.profile.diet.toUpperCase()} · Local Mode`;
+
+      const aiText = hasAi ? '⚡ Live Gemini Vision Active' : 'Demo Mode (Add Gemini Key in Account for Live AI)';
+      const aiClass = hasAi
+        ? 'rounded bg-emerald-500/20 border border-emerald-500/40 px-2 py-0.5 text-[10px] font-bold text-emerald-300'
+        : 'rounded bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-300';
+      document.getElementById('mealVisionModeBadge').textContent = aiText;
+      document.getElementById('mealVisionModeBadge').className = aiClass;
+      document.getElementById('bodyVisionModeBadge').textContent = aiText;
+      document.getElementById('bodyVisionModeBadge').className = aiClass;
+      const trBadge = document.getElementById('trainerEngineBadge');
+      if (trBadge) {
+        trBadge.textContent = cloudCfg.geminiKey ? 'Live Gemini 2.5 Flash Trainer' : 'Smart Offline Coach';
+        trBadge.className = aiClass;
+      }
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === user.view;
+        btn.classList.toggle('tab-active', active);
+        btn.classList.toggle('text-slate-400', !active);
+      });
+
+      document.querySelectorAll('.view-section').forEach(sec => {
+        sec.classList.toggle('hidden', sec.id !== `view-${user.view}`);
+      });
+
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        const active = btn.dataset.mode === user.mode;
+        btn.className = active
+          ? 'mode-btn rounded-full border border-teal-500/50 bg-teal-500/20 px-3 py-1 text-xs font-semibold text-teal-300 transition whitespace-nowrap'
+          : 'mode-btn rounded-full border border-slate-700 bg-slate-800/70 px-3 py-1 text-xs font-semibold text-slate-300 hover:border-slate-500 transition whitespace-nowrap';
+      });
+
+      const badge = document.getElementById('planBadge');
+      const proBtn = document.getElementById('openProBtn');
+      const simBtn = document.getElementById('toggleProSimBtn');
+      if (user.isPro) {
+        badge.textContent = 'PRO ACTIVE';
+        badge.className = 'rounded-full border border-teal-500/50 bg-teal-500/20 px-2 py-0.5 text-[11px] font-bold text-teal-300';
+        proBtn.textContent = 'Pro Unlocked ✓';
+        if (simBtn) simBtn.textContent = 'Switch Back to Free Tier';
+      } else {
+        badge.textContent = 'FREE TIER';
+        badge.className = 'rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-slate-300';
+        proBtn.textContent = 'Pro ₹99/mo';
+        if (simBtn) simBtn.textContent = 'Simulate UPI Pro Unlock (₹99/mo)';
+      }
+    }
+
+    function computeMealTotals(meals) {
+      return meals.reduce((acc, m) => {
+        acc.cal += m.cal || 0;
+        acc.p += m.p || 0;
+        acc.c += m.c || 0;
+        acc.f += m.f || 0;
+        const mi = m.micro || {};
+        acc.micro.fiber += mi.fiber || 0;
+        acc.micro.iron += mi.iron || 0;
+        acc.micro.calcium += mi.calcium || 0;
+        acc.micro.vitC += mi.vitC || 0;
+        acc.micro.b12 += mi.b12 || 0;
+        acc.micro.potassium += mi.potassium || 0;
+        return acc;
+      }, { cal: 0, p: 0, c: 0, f: 0, micro: { fiber: 0, iron: 0, calcium: 0, vitC: 0, b12: 0, potassium: 0 } });
+    }
+
+    function renderToday() {
+      const user = getUser();
+      const { tdee, cals, protein, headline, advice, cfg } = getPersonalizedTargets(user);
+      const p = user.profile;
+      const goalNames = { cut: 'Fat Loss', recomp: 'Body Recomp', bulk: 'Lean Bulk', hybrid: 'Hybrid Athlete', custom: 'Custom Goal' };
+      const dietNames = { veg: 'Pure Veg', eggetarian: 'Eggetarian', nonveg: 'Non-Veg' };
+
+      document.getElementById('welcomeGreeting').textContent = `Welcome back, ${p.name}`;
+      document.getElementById('profileStatsSummary').textContent =
+        `${p.weight} kg · ${p.height} cm · Goal: ${goalNames[p.goal] || p.goal} · Diet: ${dietNames[p.diet] || p.diet} · Est. TDEE: ${tdee} kcal`;
+
+      const customBanner = document.getElementById('customGoalBanner');
+      if (p.customGoal && p.customGoal.trim()) {
+        customBanner.classList.remove('hidden');
+        document.getElementById('customGoalDisplayText').textContent = p.customGoal.trim();
+      } else {
+        customBanner.classList.add('hidden');
+      }
+
+      document.getElementById('modeSubtitle').textContent = cfg.label;
+      document.getElementById('adaptiveHeadline').textContent = headline;
+      document.getElementById('adaptiveAdvice').textContent = advice;
+      document.getElementById('modeCardTitle').textContent = cfg.cardTitle;
+      document.getElementById('modeCardDesc').textContent = cfg.cardDesc;
+      document.getElementById('activityCardTitle').textContent = cfg.activityTitle;
+
+      document.querySelectorAll('.sleep-btn').forEach(btn => {
+        const active = btn.dataset.sleep === user.sleep;
+        btn.className = active
+          ? 'sleep-btn rounded-lg border border-teal-500 bg-teal-500/20 px-2.5 py-1 text-xs font-semibold text-teal-300'
+          : 'sleep-btn rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs font-medium text-slate-300 hover:border-slate-500';
+      });
+      document.querySelectorAll('.energy-btn').forEach(btn => {
+        const active = btn.dataset.energy === user.energy;
+        btn.className = active
+          ? 'energy-btn rounded-lg border border-teal-500 bg-teal-500/20 px-2.5 py-1 text-xs font-semibold text-teal-300'
+          : 'energy-btn rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs font-medium text-slate-300 hover:border-slate-500';
+      });
+
+      const totals = computeMealTotals(user.meals);
+      const calPct = Math.min(100, Math.round((totals.cal / Math.max(1, cals)) * 100));
+      const protPct = Math.min(100, Math.round((totals.p / Math.max(1, protein)) * 100));
+
+      document.getElementById('todayCalsEaten').textContent = Math.round(totals.cal);
+      document.getElementById('todayCalsTarget').textContent = Math.round(cals);
+      document.getElementById('todayCalsBar').style.width = `${calPct}%`;
+      const remCals = Math.round(cals - totals.cal);
+      document.getElementById('todayCalsRemaining').textContent =
+        remCals >= 0 ? `${remCals} kcal remaining today` : `${Math.abs(remCals)} kcal above target`;
+
+      document.getElementById('todayProteinEaten').textContent = `${Math.round(totals.p)}g`;
+      document.getElementById('todayProteinTarget').textContent = protein;
+      document.getElementById('todayProteinBar').style.width = `${protPct}%`;
+      const remProt = Math.max(0, Math.round(protein - totals.p));
+      const protSuggestion = p.diet === 'veg' ? '100g paneer, 50g soya, or 1 scoop whey' : '100g chicken, 3 eggs, or 1 scoop whey';
+      document.getElementById('proteinGapHint').textContent =
+        remProt === 0 ? 'Protein goal hit! Great consistency.' : `${remProt}g short — try ${protSuggestion}`;
+
+      let totalSets = 0;
+      let doneSets = 0;
+      let totalVol = 0;
+      user.exercises.forEach(ex => {
+        ex.sets.forEach(s => {
+          totalSets += 1;
+          if (s.done) {
+            doneSets += 1;
+            totalVol += (Number(s.w) || 0) * (Number(s.r) || 0);
+          }
+        });
+      });
+
+      const setPct = totalSets ? Math.round((doneSets / totalSets) * 100) : 0;
+      document.getElementById('todaySetsDone').textContent = doneSets;
+      document.getElementById('todaySetsTotal').textContent = totalSets;
+      document.getElementById('todaySetsBar').style.width = `${setPct}%`;
+      document.getElementById('todayVolumeText').textContent = `Total volume: ${Math.round(totalVol).toLocaleString()} kg · Steps synced: 6,420`;
+    }
+
+    function renderWorkout() {
+      const user = getUser();
+      const tpl = WORKOUT_TEMPLATES[user.swapMode] || WORKOUT_TEMPLATES.standard;
+      document.getElementById('swapActiveLabel').textContent = tpl.label;
+
+      document.querySelectorAll('.swap-btn').forEach(btn => {
+        const active = btn.dataset.swap === user.swapMode;
+        btn.className = active
+          ? 'swap-btn rounded-lg border border-teal-500 bg-teal-500/20 px-3 py-1.5 text-xs font-semibold text-teal-300'
+          : 'swap-btn rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-500';
+      });
+
+      const container = document.getElementById('workoutExercisesContainer');
+      container.innerHTML = '';
+
+      user.exercises.forEach((ex, exIdx) => {
+        const card = document.createElement('div');
+        card.className = 'glass-card rounded-2xl p-4';
+
+        let rowsHtml = '';
+        ex.sets.forEach((set, setIdx) => {
+          const rowBg = set.done ? 'bg-teal-500/10 border-teal-500/30' : 'bg-slate-950/60 border-slate-800';
+          const btnClass = set.done ? 'bg-teal-500 text-slate-950 font-bold' : 'bg-slate-800 text-slate-300 hover:bg-slate-700';
+          rowsHtml += `
+            <div class="grid grid-cols-12 items-center gap-2 rounded-xl border px-3 py-2 ${rowBg}">
+              <div class="col-span-2 text-xs font-bold text-slate-400">Set ${setIdx + 1}</div>
+              <div class="col-span-4">
+                <input type="number" step="0.5" min="0" value="${set.w}" data-ex="${exIdx}" data-set="${setIdx}" data-field="w"
+                  class="set-input w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-center text-sm font-semibold text-white focus:border-teal-400 focus:outline-none" aria-label="Weight in kg" />
+              </div>
+              <div class="col-span-3">
+                <input type="number" step="1" min="1" value="${set.r}" data-ex="${exIdx}" data-set="${setIdx}" data-field="r"
+                  class="set-input w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-center text-sm font-semibold text-white focus:border-teal-400 focus:outline-none" aria-label="Reps" />
+              </div>
+              <div class="col-span-3 flex justify-end">
+                <button data-ex="${exIdx}" data-set="${setIdx}" class="toggle-set-btn rounded-lg px-3 py-1 text-xs transition ${btnClass}">
+                  ${set.done ? '✓ Done' : 'Check'}
+                </button>
+              </div>
+            </div>
+          `;
+        });
+
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-white">${ex.name}</h3>
+              <p class="text-xs text-slate-400">${ex.muscle} · Last: ${ex.prev}</p>
+            </div>
+            <button data-addset="${exIdx}" class="add-set-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-semibold text-teal-300 hover:border-teal-400">
+              + Add Set
+            </button>
+          </div>
+          <div class="mt-3 grid grid-cols-12 gap-2 px-3 text-[11px] font-semibold text-slate-500">
+            <div class="col-span-2">SET</div>
+            <div class="col-span-4 text-center">KG</div>
+            <div class="col-span-3 text-center">REPS</div>
+            <div class="col-span-3 text-right">LOG</div>
+          </div>
+          <div class="mt-1.5 space-y-2">${rowsHtml}</div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function renderNutrition() {
+      const user = getUser();
+      const { microRDA } = getPersonalizedTargets(user);
+      const totals = computeMealTotals(user.meals);
+
+      document.getElementById('nutCals').textContent = `${Math.round(totals.cal)} kcal`;
+      document.getElementById('nutProtein').textContent = `${Math.round(totals.p)} g`;
+      document.getElementById('nutCarbs').textContent = `${Math.round(totals.c)} g`;
+      document.getElementById('nutFats').textContent = `${Math.round(totals.f)} g`;
+
+      const microList = [
+        { name: 'Fiber', val: totals.micro.fiber, rda: microRDA.fiber, unit: 'g', color: 'bg-emerald-400' },
+        { name: 'Iron', val: totals.micro.iron, rda: microRDA.iron, unit: 'mg', color: 'bg-rose-400' },
+        { name: 'Calcium', val: totals.micro.calcium, rda: microRDA.calcium, unit: 'mg', color: 'bg-sky-400' },
+        { name: 'Vitamin C', val: totals.micro.vitC, rda: microRDA.vitC, unit: 'mg', color: 'bg-amber-400' },
+        { name: 'Vitamin B12', val: totals.micro.b12, rda: microRDA.b12, unit: 'µg', color: 'bg-purple-400' },
+        { name: 'Potassium', val: totals.micro.potassium, rda: microRDA.potassium, unit: 'mg', color: 'bg-teal-400' }
+      ];
+
+      document.getElementById('microsDashboardGrid').innerHTML = microList.map(mi => {
+        const pct = Math.min(100, Math.round((mi.val / Math.max(0.1, mi.rda)) * 100));
+        const valFmt = mi.unit === 'mg' ? Math.round(mi.val) : mi.val.toFixed(1);
+        return `
+          <div class="rounded-xl border border-slate-800/80 bg-slate-950/60 p-2.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-medium text-slate-300">${mi.name}</span>
+              <span class="font-mono text-[11px] text-slate-400"><strong class="text-white">${valFmt}</strong>/${mi.rda}${mi.unit}</span>
+            </div>
+            <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+              <div class="h-full rounded-full ${mi.color} transition-all" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const diet = user.profile.diet;
+      const filteredFoods = INDIAN_FOOD_DB.filter(item => {
+        if (diet === 'veg') return item.diet === 'veg';
+        if (diet === 'eggetarian') return item.diet === 'veg' || item.diet === 'eggetarian';
+        return true;
+      });
+      document.getElementById('dietFilterBadge').textContent =
+        diet === 'veg' ? 'Filtered: Pure Veg' : diet === 'eggetarian' ? 'Filtered: Eggetarian' : 'Showing all foods';
+
+      const staplesGrid = document.getElementById('staplesGrid');
+      staplesGrid.innerHTML = '';
+      filteredFoods.slice(0, 12).forEach(item => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.foodkey = item.key;
+        btn.className = 'staple-btn flex flex-col items-start rounded-xl border border-slate-800 bg-slate-950/70 p-2.5 text-left hover:border-teal-500/60 transition';
+        btn.innerHTML = `
+          <span class="text-xs font-semibold text-white">${item.name}</span>
+          <span class="mt-1 text-[11px] text-slate-400">${item.cal} kcal · <span class="text-teal-400">${item.p}g P</span></span>
+        `;
+        staplesGrid.appendChild(btn);
+      });
+
+      const list = document.getElementById('mealLogList');
+      list.innerHTML = '';
+      if (user.meals.length === 0) {
+        list.innerHTML = '<p class="text-xs text-slate-500">No meals logged yet today. Upload a meal picture above or tap any Indian staple.</p>';
+        return;
+      }
+
+      user.meals.forEach(m => {
+        const mi = m.micro || { fiber: 0, iron: 0, calcium: 0 };
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-3.5 py-2.5';
+        const srcBadge = m.source === 'Photo Scan'
+          ? '<span class="ml-1.5 rounded bg-teal-500/20 px-1.5 py-0.5 text-[10px] font-bold text-teal-300">📷 Photo</span>'
+          : '';
+        row.innerHTML = `
+          <div>
+            <div class="text-sm font-semibold text-white">${m.name}${srcBadge}</div>
+            <div class="text-xs text-slate-400">${Math.round(m.cal)} kcal · P ${m.p.toFixed(1)}g · C ${m.c.toFixed(1)}g · F ${m.f.toFixed(1)}g</div>
+            <div class="mt-0.5 text-[11px] text-slate-500">Micros: Fiber ${(mi.fiber || 0).toFixed(1)}g · Iron ${(mi.iron || 0).toFixed(1)}mg · Ca ${Math.round(mi.calcium || 0)}mg</div>
+          </div>
+          <button data-delmeal="${m.id}" class="del-meal-btn rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-rose-400" aria-label="Remove meal">✕</button>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    // ==================== NATURAL LANGUAGE INDIAN FOOD PARSER ====================
+    function parseAndLogMealText(text) {
+      const cleaned = text.trim().toLowerCase();
+      if (!cleaned) return;
+      const user = getUser();
+
+      const chunks = cleaned.split(/,|and|\+/i).map(s => s.trim()).filter(Boolean);
+      let addedCount = 0;
+
+      chunks.forEach(chunk => {
+        const gramMatch = chunk.match(/(\d+(?:\.\d+)?)\s*(?:g|gm|grams?)\b/);
+        const qtyMatch = chunk.match(/(\d+(?:\.\d+)?)/);
+        const found = INDIAN_FOOD_DB.find(food => food.aliases.some(a => chunk.includes(a)));
+
+        if (found) {
+          let mult = 1;
+          let labelPrefix = '1 × ';
+          if (gramMatch && found.per100g) {
+            const grams = parseFloat(gramMatch[1]);
+            mult = grams / 100;
+            labelPrefix = `${grams}g `;
+          } else if (qtyMatch) {
+            const qty = parseFloat(qtyMatch[1]);
+            mult = qty;
+            labelPrefix = `${qty} × `;
+          }
+
+          user.meals.push({
+            id: Date.now() + Math.floor(Math.random() * 10000),
+            name: `${labelPrefix}${found.name}`,
+            source: 'Quick Log',
+            cal: found.cal * mult,
+            p: found.p * mult,
+            c: found.c * mult,
+            f: found.f * mult,
+            micro: {
+              fiber: found.micro.fiber * mult,
+              iron: found.micro.iron * mult,
+              calcium: found.micro.calcium * mult,
+              vitC: found.micro.vitC * mult,
+              b12: found.micro.b12 * mult,
+              potassium: found.micro.potassium * mult
+            }
+          });
+          addedCount += 1;
+        }
+      });
+
+      if (addedCount > 0) {
+        saveStore();
+        renderAll();
+        showToast(`Logged ${addedCount} item${addedCount > 1 ? 's' : ''} with macros & micros!`);
+      } else {
+        showToast('Try common items like "2 roti, 1 dal, 100g paneer, 3 eggs"');
+      }
+    }
+
+    // ==================== ACCOUNT MODAL ====================
+    function populateAccountModal() {
+      const user = getUser();
+      const p = user.profile;
+      document.getElementById('profName').value = p.name;
+      document.getElementById('profEmail').value = p.email;
+      document.getElementById('profAge').value = p.age;
+      document.getElementById('profWeight').value = p.weight;
+      document.getElementById('profHeight').value = p.height;
+      document.getElementById('profGender').value = p.gender;
+      document.getElementById('profActivity').value = String(p.activity);
+      document.getElementById('profGoal').value = p.goal;
+      document.getElementById('profDiet').value = p.diet;
+      document.getElementById('profCustomGoal').value = p.customGoal || '';
+
+      document.getElementById('cfgGeminiKey').value = cloudCfg.geminiKey || '';
+      document.getElementById('cfgSupaUrl').value = cloudCfg.supaUrl || '';
+      document.getElementById('cfgSupaKey').value = cloudCfg.supaKey || '';
+
+      const list = document.getElementById('savedAccountsList');
+      list.innerHTML = '';
+      Object.values(store.accounts).forEach(acc => {
+        const active = acc.profile.email === store.activeEmail;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.switchemail = acc.profile.email;
+        btn.className = active
+          ? 'switch-acc-btn flex w-full items-center justify-between rounded-xl border border-teal-500 bg-teal-500/15 px-3.5 py-2.5 text-left'
+          : 'switch-acc-btn flex w-full items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 px-3.5 py-2.5 text-left hover:border-slate-600';
+        btn.innerHTML = `
+          <div>
+            <div class="text-xs font-bold text-white">${acc.profile.name}</div>
+            <div class="text-[11px] text-slate-400">${acc.profile.email} · ${acc.profile.goal.toUpperCase()} · ${acc.profile.diet.toUpperCase()}</div>
+          </div>
+          <span class="text-[11px] font-semibold ${active ? 'text-teal-300' : 'text-slate-500'}">${active ? 'Active' : 'Switch'}</span>
+        `;
+        list.appendChild(btn);
+      });
+    }
+
+    function setAccountTab(tab) {
+      const panes = {
+        profile: document.getElementById('profileForm'),
+        switch: document.getElementById('accountSwitchPane'),
+        cloud: document.getElementById('cloudConfigForm')
+      };
+      const btns = {
+        profile: document.getElementById('accTabProfile'),
+        switch: document.getElementById('accTabSwitch'),
+        cloud: document.getElementById('accTabCloud')
+      };
+      Object.keys(panes).forEach(k => {
+        panes[k].classList.toggle('hidden', k !== tab);
+        btns[k].className = k === tab
+          ? 'rounded-lg bg-teal-500/20 border border-teal-500/50 px-2.5 py-1.5 text-xs font-semibold text-teal-300'
+          : 'rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-300 hover:border-slate-500';
+      });
+    }
+
+    function openAccountModal() {
+      populateAccountModal();
+      setAccountTab('profile');
+      const m = document.getElementById('accountModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeAccountModal() {
+      const m = document.getElementById('accountModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    // ==================== PLATE CALCULATOR ====================
+    function updatePlateCalc() {
+      const target = Math.max(20, parseFloat(document.getElementById('plateTargetKg').value) || 20);
+      const bar = 20;
+      let perSide = (target - bar) / 2;
+      const plates = [25, 20, 15, 10, 5, 2.5, 1.25];
+      const chosen = [];
+
+      plates.forEach(p => {
+        while (perSide >= p - 0.001) {
+          chosen.push(p);
+          perSide -= p;
+        }
+      });
+
+      const container = document.getElementById('plateResultBadges');
+      container.innerHTML = '';
+      if (chosen.length === 0) {
+        container.innerHTML = '<span class="text-xs font-semibold text-teal-300">Empty 20 kg barbell</span>';
+      } else {
+        chosen.forEach(p => {
+          const span = document.createElement('span');
+          span.className = 'rounded-lg border border-teal-500/40 bg-teal-500/20 px-3 py-1.5 font-mono text-sm font-bold text-teal-300';
+          span.textContent = `${p} kg`;
+          container.appendChild(span);
+        });
+      }
+
+      const loadedTotal = bar + chosen.reduce((a, b) => a + b, 0) * 2;
+      document.getElementById('plateResultNote').textContent =
+        loadedTotal === target
+          ? `Exact match: ${loadedTotal} kg total (${(loadedTotal - bar) / 2} kg per side)`
+          : `Closest loadable weight: ${loadedTotal} kg (remaining ${(target - loadedTotal).toFixed(2)} kg)`;
+    }
+
+    // ==================== ADAPTIVE TDEE & CHART ====================
+    let trendChartInstance = null;
+
+    function computeAdaptiveTDEE() {
+      const wStart = parseFloat(document.getElementById('tdeeWeightStart').value) || 74;
+      const wEnd = parseFloat(document.getElementById('tdeeWeightEnd').value) || 74;
+      const intake = parseFloat(document.getElementById('tdeeAvgIntake').value) || 2100;
+      const goal = document.getElementById('tdeeGoal').value;
+
+      const dailySurplus = ((wEnd - wStart) * 7700) / 7;
+      const trueTdee = Math.max(1200, Math.round(intake - dailySurplus));
+
+      let nextTarget = trueTdee;
+      if (goal === 'cut') nextTarget = Math.max(1300, trueTdee - 440);
+      if (goal === 'bulk') nextTarget = trueTdee + 275;
+
+      document.getElementById('tdeeComputedVal').textContent = `${trueTdee.toLocaleString()} kcal/day`;
+      document.getElementById('tdeeNextTarget').textContent = `${Math.round(nextTarget).toLocaleString()} kcal/day`;
+      return Math.round(nextTarget);
+    }
+
+    function renderTrendChart() {
+      const ctx = document.getElementById('trendChart');
+      if (!ctx || typeof Chart === 'undefined') return;
+      if (trendChartInstance) trendChartInstance.destroy();
+
+      const w = getUser().profile.weight || 74;
+      trendChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+          datasets: [
+            {
+              label: 'Body Weight (kg)',
+              data: [w + 0.5, w + 0.4, w + 0.3, w + 0.2, w + 0.1, w + 0.1, w],
+              borderColor: '#2dd4bf',
+              backgroundColor: 'rgba(45, 212, 191, 0.15)',
+              tension: 0.35,
+              yAxisID: 'y'
+            },
+            {
+              label: 'Intake (kcal)',
+              data: [2150, 2080, 2120, 2050, 2180, 2040, 2090],
+              borderColor: '#f97316',
+              borderDash: [5, 5],
+              tension: 0.3,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#cbd5e1', font: { size: 11 } } }
+          },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51,65,85,0.4)' } },
+            y: { position: 'left', ticks: { color: '#2dd4bf' }, grid: { color: 'rgba(51,65,85,0.4)' } },
+            y1: { position: 'right', ticks: { color: '#f97316' }, grid: { drawOnChartArea: false } }
+          }
+        }
+      });
+    }
+
+
+    // ==================== LIVE AI TRAINER & WEEKLY PLAN ENGINE ====================
+    function getStatusBadgeHtml(status) {
+      const map = {
+        done: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+        scheduled: 'bg-slate-800 text-slate-300 border-slate-700',
+        missed: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+        adjusted: 'bg-teal-500/20 text-teal-300 border-teal-500/40',
+        rest: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40'
+      };
+      const labels = {
+        done: '✓ Done',
+        scheduled: 'Scheduled',
+        missed: 'Missed',
+        adjusted: '⚡ AI Adjusted',
+        rest: 'Rest / Recovery'
+      };
+      const cls = map[status] || map.scheduled;
+      return `<span class="rounded-full border px-2 py-0.5 text-[10px] font-bold ${cls}">${labels[status] || status}</span>`;
+    }
+
+    function renderWorkoutWeeklyGrid() {
+      const user = getUser();
+      const isWeek = user.workoutSubTab === 'week';
+      const tabSess = document.getElementById('wkSubTabSession');
+      const tabWeek = document.getElementById('wkSubTabWeek');
+      const panelSess = document.getElementById('workoutSessionSubPanel');
+      const panelWeek = document.getElementById('workoutWeeklySubPanel');
+      if (tabSess && tabWeek && panelSess && panelWeek) {
+        tabSess.className = !isWeek
+          ? 'rounded-xl bg-teal-500/20 border border-teal-500/50 px-3.5 py-1.5 text-xs font-bold text-teal-300 transition'
+          : 'rounded-xl border border-transparent px-3.5 py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition';
+        tabWeek.className = isWeek
+          ? 'rounded-xl bg-teal-500/20 border border-teal-500/50 px-3.5 py-1.5 text-xs font-bold text-teal-300 transition'
+          : 'rounded-xl border border-transparent px-3.5 py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition';
+        panelSess.classList.toggle('hidden', isWeek);
+        panelWeek.classList.toggle('hidden', !isWeek);
+      }
+
+      const grid = document.getElementById('workoutWeeklyGrid');
+      if (!grid) return;
+      grid.innerHTML = user.weeklyPlan.map((d, idx) => `
+        <div class="rounded-xl border ${d.status === 'adjusted' ? 'border-teal-500/50 bg-teal-500/5' : d.status === 'missed' ? 'border-rose-500/40 bg-rose-500/5' : 'border-slate-800 bg-slate-950/60'} p-3.5 flex flex-col justify-between gap-2.5">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">${d.day}</span>
+              ${getStatusBadgeHtml(d.status)}
+            </div>
+            <div class="mt-1.5 text-sm font-bold text-white">${d.focus}</div>
+            <p class="mt-1 text-xs text-slate-400">${d.note || 'Custom session'} · ${d.durationMin}m</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-800/80">
+            ${d.status !== 'rest' ? `<button type="button" data-loadday="${idx}" class="wk-load-day-btn rounded-lg bg-teal-500/20 border border-teal-500/40 px-2.5 py-1 text-[11px] font-semibold text-teal-300 hover:bg-teal-500/30">Load Session</button>` : ''}
+            <button type="button" data-markdone="${idx}" class="wk-done-day-btn rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] font-medium text-slate-300 hover:border-emerald-400">Done</button>
+            <button type="button" data-markmissed="${idx}" class="wk-miss-day-btn rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] font-medium text-rose-300 hover:border-rose-400">Missed → Fix AI</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderTrainerView() {
+      const user = getUser();
+      // 1. Live 7-Day Monitor
+      const listEl = document.getElementById('trainerWeeklyList');
+      if (listEl) {
+        listEl.innerHTML = user.weeklyPlan.map((d, idx) => `
+          <div class="rounded-xl border ${d.status === 'adjusted' ? 'border-teal-500/50 bg-teal-500/10' : d.status === 'missed' ? 'border-rose-500/40 bg-rose-500/10' : 'border-slate-800 bg-slate-950/60'} p-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-8 text-xs font-extrabold text-teal-400">${d.short}</span>
+                <span class="truncate text-xs font-bold text-white">${d.focus}</span>
+              </div>
+              ${getStatusBadgeHtml(d.status)}
+            </div>
+            <div class="mt-1 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+              <span class="truncate">${d.note}</span>
+              <span class="font-mono shrink-0">${d.durationMin}m</span>
+            </div>
+            <div class="mt-2 flex items-center gap-1.5">
+              ${d.status !== 'missed' && d.status !== 'rest' ? `<button type="button" data-trmiss="${idx}" class="tr-quick-miss rounded border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-[10px] font-semibold text-rose-300 hover:bg-rose-500/20">Mark Missed &amp; Ask AI</button>` : ''}
+              ${d.status !== 'rest' ? `<button type="button" data-trload="${idx}" class="tr-quick-load rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-300 hover:border-teal-400">Open in Logger</button>` : ''}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // 2. Chat Log
+      const chatEl = document.getElementById('trainerChatLog');
+      if (!chatEl) return;
+
+      if (user.trainerMessages.length === 0) {
+        chatEl.innerHTML = `
+          <div class="rounded-2xl border border-teal-500/30 bg-teal-500/10 p-3.5 text-xs text-slate-200 leading-relaxed">
+            <div class="font-bold text-teal-300 mb-1">Coach FitOS · Ready Live</div>
+            Hey ${user.profile.name}! I'm synced with your current 7-day split and custom goal (<span class="text-white font-medium">"${user.profile.customGoal || 'Body Recomposition'}"</span>). Tell me anytime if you missed a day (like Tuesday Chest + Biceps), only have 20–25 minutes, or hit fewer reps—I'll rewrite your schedule or today's sets and let you apply the update in 1 tap.
+          </div>
+        `;
+        return;
+      }
+
+      chatEl.innerHTML = user.trainerMessages.map((msg, mIdx) => {
+        if (msg.role === 'user') {
+          return `
+            <div class="flex justify-end">
+              <div class="max-w-[85%] rounded-2xl rounded-br-sm bg-teal-500 px-3.5 py-2.5 text-xs font-semibold text-slate-950">
+                ${msg.text}
+              </div>
+            </div>
+          `;
+        }
+        const changesHtml = (msg.changesSummary && msg.changesSummary.length)
+          ? `
+            <div class="mt-2.5 rounded-xl border border-slate-700/80 bg-slate-950/80 p-3 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-teal-300">${msg.badge || 'Proposed Plan Update'}</span>
+                <span class="text-[10px] text-slate-400">${msg.source || 'AI Trainer'}</span>
+              </div>
+              <ul class="space-y-1 text-[11px] text-slate-300">
+                ${msg.changesSummary.map(c => `<li>• ${c}</li>`).join('')}
+              </ul>
+              <button type="button" data-applymsg="${mIdx}" ${msg.applied ? 'disabled' : ''}
+                class="apply-trainer-plan-btn mt-2 w-full rounded-lg py-2 text-xs font-bold transition ${msg.applied ? 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 cursor-default' : 'bg-teal-500 text-slate-950 hover:bg-teal-400'}">
+                ${msg.applied ? '✓ Applied Live to Weekly Plan &amp; Logger' : '✓ Apply Changes Live to My Plan &amp; Logger'}
+              </button>
+            </div>
+          `
+          : '';
+
+        return `
+          <div class="flex justify-start">
+            <div class="max-w-[92%] rounded-2xl rounded-bl-sm border border-slate-700 bg-slate-900/90 px-3.5 py-3 text-xs text-slate-200 leading-relaxed">
+              <div class="font-bold text-teal-300 mb-1">Coach FitOS</div>
+              <div>${msg.text}</div>
+              ${changesHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    function buildOfflineTrainerResponse(userText, user) {
+      const t = userText.toLowerCase();
+      const plan = JSON.parse(JSON.stringify(user.weeklyPlan));
+      const todayEx = JSON.parse(JSON.stringify(user.exercises));
+
+      // Case 1: Missed 2+ days / catch-up
+      if (/missed\s*(2|two|3|three|multiple|several)|travel|sick|busy week/.test(t)) {
+        plan[1].status = 'missed'; plan[1].note = 'Missed — redistributed into Upper/Lower catch-up';
+        plan[2].status = 'missed'; plan[2].note = 'Missed — redistributed into Upper/Lower catch-up';
+        plan[3].focus = 'Full Upper Body (Chest + Back + Arms)'; plan[3].durationMin = 50; plan[3].status = 'adjusted';
+        plan[3].note = 'Bench Press, Barbell Row, OHP + Bicep/Tricep superset';
+        plan[4].focus = 'Lower Power + Core'; plan[4].durationMin = 45; plan[4].status = 'adjusted';
+        plan[4].note = 'Squat, RDL, Split Squats + Hanging Leg Raises';
+        plan[5].focus = 'Upper Hypertrophy + Weak Points'; plan[5].durationMin = 45; plan[5].status = 'adjusted';
+        plan[5].note = 'Incline DB Press, Pulldown, Lateral Raises & Curls';
+        plan[6].focus = 'Active Recovery + 8k Steps'; plan[6].status = 'rest'; plan[6].durationMin = 20;
+        return {
+          text: `No stress—missing 2 days won't hurt your gains if we shift from a bro-split to a high-ROI Upper/Lower catch-up for the rest of the week. You'll still hit every major muscle group with zero junk volume.`,
+          badge: 'Multi-Day Catch-Up Split',
+          source: 'Offline Coach Engine',
+          changesSummary: [
+            'Tue & Wed marked Missed (no guilt, clean slate)',
+            'Thu upgraded → Full Upper Body (Chest + Back + Arms, 50m)',
+            'Fri upgraded → Lower Power + Core (45m)',
+            'Sat upgraded → Upper Hypertrophy + Weak Points (45m)'
+          ],
+          proposedWeeklyPlan: plan,
+          proposedTodayExercises: plan[3].exercises
+        };
+      }
+
+      // Case 2: Missed a specific day (e.g., Tuesday Chest + Biceps)
+      const dayNames = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+      const shortNames = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+      let missedIdx = -1;
+      dayNames.forEach((dn, idx) => {
+        if (t.includes(dn) || new RegExp(`\b${shortNames[idx]}\b`).test(t)) missedIdx = idx;
+      });
+      if (/miss|skip|couldn't go|cant go|didnt go|didn't go/.test(t) || missedIdx !== -1) {
+        if (missedIdx === -1) {
+          if (/chest|bicep/.test(t)) missedIdx = 1;
+          else if (/leg|squat/.test(t)) missedIdx = 2;
+          else if (/shoulder/.test(t)) missedIdx = 3;
+          else if (/back|tricep/.test(t)) missedIdx = 0;
+          else missedIdx = 1;
+        }
+        const missedDay = plan[missedIdx];
+        const missedFocus = missedDay.focus;
+        missedDay.status = 'missed';
+        missedDay.note = `Missed — volume redistributed across remaining week`;
+
+        const changes = [`${missedDay.day} (${missedFocus}) marked Missed`];
+
+        if (missedIdx === 1 || /chest|bicep/.test(t)) {
+          // Exact scenario: Missed Tue Chest + Biceps
+          plan[2].focus = 'Legs + Core (Keep Fresh)';
+          plan[2].status = 'scheduled';
+          plan[3].focus = 'Chest + Shoulders (Heavy Push Catch-Up)';
+          plan[3].durationMin = 55;
+          plan[3].status = 'adjusted';
+          plan[3].note = 'Flat Bench + Incline DB Press added before OHP & Lateral Raises';
+          plan[3].exercises = [
+            { name: 'Barbell Flat Bench Press (Catch-Up)', muscle: 'Chest', prev: '60 kg × 8', sets: [{ w: 60, r: 8, done: false }, { w: 62.5, r: 8, done: false }, { w: 62.5, r: 8, done: false }] },
+            { name: 'Incline Dumbbell Press', muscle: 'Upper Chest', prev: '22.5 kg × 10', sets: [{ w: 22.5, r: 10, done: false }, { w: 22.5, r: 10, done: false }, { w: 22.5, r: 10, done: false }] },
+            { name: 'Seated DB Shoulder Press', muscle: 'Delts', prev: '20 kg × 10', sets: [{ w: 20, r: 10, done: false }, { w: 20, r: 10, done: false }] },
+            { name: 'Cable Lateral Raises', muscle: 'Side Delts', prev: '7.5 kg × 15', sets: [{ w: 7.5, r: 15, done: false }, { w: 7.5, r: 15, done: false }, { w: 7.5, r: 15, done: false }] }
+          ];
+          plan[4].focus = 'Back + Biceps Volume Catch-Up';
+          plan[4].durationMin = 55;
+          plan[4].status = 'adjusted';
+          plan[4].note = 'Added EZ-Bar Curls & Hammer Curls to recover Tue Biceps volume';
+          plan[5].focus = 'Lower Conditioning + Chest Pump Finisher';
+          plan[5].durationMin = 50;
+          plan[5].status = 'adjusted';
+          plan[5].note = 'Split Squats + 3 sets Cable Chest Fly + Incline Walk';
+          changes.push(
+            'Wed stays Legs + Core so upper body stays fresh',
+            'Thu updated → Chest + Shoulders (Heavy Push Catch-Up, 55m)',
+            'Fri updated → Back + Biceps Volume Catch-Up (55m)',
+            'Sat updated → Lower Conditioning + Chest Fly Finisher (50m)'
+          );
+          return {
+            text: `Got it—since you missed ${missedDay.day} (${missedFocus}), I've rebalanced your entire week without forcing back-to-back pressing days. Wednesday stays Legs so you recover, Thursday absorbs your heavy Chest compounds alongside Shoulders, Friday picks up your Biceps volume with Back, and Saturday adds a quick Chest fly finisher.`,
+            badge: `Rebalanced Week (${missedDay.short} Missed)`,
+            source: 'Offline Coach Engine',
+            changesSummary: changes,
+            proposedWeeklyPlan: plan,
+            proposedTodayExercises: plan[3].exercises
+          };
+        } else {
+          // Generic missed day redistribution
+          const targetIdx = missedIdx < 5 ? missedIdx + 2 : 5;
+          const backupIdx = missedIdx < 6 ? Math.min(6, missedIdx + 1) : 4;
+          plan[targetIdx].focus = `${plan[targetIdx].focus} + ${missedFocus.split('+')[0].trim()} Catch-Up`;
+          plan[targetIdx].durationMin = Math.min(65, plan[targetIdx].durationMin + 10);
+          plan[targetIdx].status = 'adjusted';
+          plan[targetIdx].note = `Absorbed key compound lifts from missed ${missedDay.short} session`;
+          if (plan[backupIdx].status === 'rest') {
+            plan[backupIdx].focus = `${missedFocus} Express Catch-Up`;
+            plan[backupIdx].status = 'adjusted';
+            plan[backupIdx].durationMin = 35;
+            plan[backupIdx].note = 'Converted rest slot into light 35m catch-up';
+          }
+          changes.push(
+            `${plan[targetIdx].day} upgraded → ${plan[targetIdx].focus} (${plan[targetIdx].durationMin}m)`,
+            'Weekly volume preserved without overtraining adjacent days'
+          );
+          return {
+            text: `I've adjusted your week around the missed ${missedDay.day} (${missedFocus}) session so you still hit your weekly target volume while keeping recovery balanced.`,
+            badge: `Rebalanced Week (${missedDay.short} Missed)`,
+            source: 'Offline Coach Engine',
+            changesSummary: changes,
+            proposedWeeklyPlan: plan,
+            proposedTodayExercises: null
+          };
+        }
+      }
+
+      // Case 3: Limited Time / Express session
+      if (/min|time|short|quick|busy|rush|express|half hour/.test(t)) {
+        const minMatch = t.match(/(\d{2})\s*m/);
+        const mins = minMatch ? Math.max(15, Math.min(40, parseInt(minMatch[1], 10))) : 25;
+        const expressExercises = [
+          { name: 'Superset A1: Flat Barbell / DB Bench Press', muscle: 'Chest · 60s Rest', prev: '60 kg × 8', sets: [{ w: 60, r: 8, done: false }, { w: 60, r: 8, done: false }, { w: 60, r: 8, done: false }] },
+          { name: 'Superset A2: Chest-Supported / Barbell Row', muscle: 'Back · Antagonist', prev: '55 kg × 10', sets: [{ w: 55, r: 10, done: false }, { w: 55, r: 10, done: false }, { w: 55, r: 10, done: false }] },
+          { name: 'Superset B: Lateral Raise + EZ-Bar Curl', muscle: 'Delts & Arms · 45s Rest', prev: '12.5 kg × 12', sets: [{ w: 12.5, r: 12, done: false }, { w: 12.5, r: 12, done: false }] }
+        ];
+        plan[1].durationMin = mins;
+        plan[1].status = 'adjusted';
+        plan[1].note = `${mins}-min antagonist supersets (zero junk sets)`;
+        return {
+          text: `With only ${mins} minutes today, antagonist supersets give you ~85% of the hypertrophy stimulus in half the time. Cut rest to 45–60s and focus on hard, controlled sets.`,
+          badge: `${mins}-Min Express Compression`,
+          source: 'Offline Coach Engine',
+          changesSummary: [
+            `Today's logger compressed to 3 high-efficiency supersets (${mins} mins total)`,
+            'Rest timers trimmed to 45–60s between supersets',
+            'Zero accessory fluff — preserves strength & progressive overload'
+          ],
+          proposedWeeklyPlan: plan,
+          proposedTodayExercises: expressExercises
+        };
+      }
+
+      // Case 4: Lesser reps / feeling weak / fatigue
+      if (/lesser rep|less rep|fewer rep|weak|fatigue|tired|heavy|struggl|can't hit|cant hit|drop/.test(t)) {
+        const adjustedEx = todayEx.map(ex => ({
+          name: `${ex.name} (Load Adjusted -10%)`,
+          muscle: `${ex.muscle} · RIR 2`,
+          prev: ex.prev,
+          sets: ex.sets.slice(0, Math.max(2, ex.sets.length - 1)).map(s => ({
+            w: s.w > 0 ? Math.max(2.5, Math.round((s.w * 0.9) / 2.5) * 2.5) : 0,
+            r: Math.max(6, s.r),
+            done: s.done
+          }))
+        }));
+        plan[4].focus = 'Light Technique + Mobility Deload';
+        plan[4].durationMin = 35;
+        plan[4].status = 'adjusted';
+        plan[4].note = 'Reduced intensity to clear CNS fatigue and rebound stronger';
+        return {
+          text: `Hitting fewer reps is a classic sign of accumulated CNS fatigue or under-recovery—forcing heavier weight right now risks injury. I've dropped today's working weights by 10%, trimmed 1 junk set per movement to keep quality high (RIR 2), and lightened Friday so you rebound stronger next week.`,
+          badge: 'Auto-Regulated Load & Volume Drop',
+          source: 'Offline Coach Engine',
+          changesSummary: [
+            'Today’s working weights reduced by ~10% (rounded to nearest 2.5 kg)',
+            'Removed 1 fatigue set per exercise to keep crisp technique',
+            'Friday converted to Light Technique + Mobility Deload (35m)'
+          ],
+          proposedWeeklyPlan: plan,
+          proposedTodayExercises: adjustedEx
+        };
+      }
+
+      // Case 5: Shoulder / joint tightness
+      if (/shoulder|elbow|knee|pain|tight|hurt|injury|sore/.test(t)) {
+        const safeEx = JSON.parse(JSON.stringify(WORKOUT_TEMPLATES.shoulder.exercises));
+        plan[3].focus = 'Joint-Safe Upper + Rear Delts';
+        plan[3].status = 'adjusted';
+        plan[3].note = 'Neutral-grip DB & cable work — zero barbell impingement';
+        return {
+          text: `Smart call listening to your joints early. I've swapped out barbell pressing for neutral-grip dumbbell floor press, landmine pressing, and extra rear-delt face pulls so you keep building muscle pain-free.`,
+          badge: 'Joint-Safe Exercise Swap',
+          source: 'Offline Coach Engine',
+          changesSummary: [
+            'Replaced barbell pressing with Neutral-Grip DB Floor Press & Landmine Press',
+            'Added Face Pulls & External Rotations for joint stability',
+            'Thursday updated to Joint-Safe Upper + Rear Delts'
+          ],
+          proposedWeeklyPlan: plan,
+          proposedTodayExercises: safeEx
+        };
+      }
+
+      // Default general coaching adaptation
+      return {
+        text: `Based on your goal ("${user.profile.customGoal || user.profile.goal}") and current split, I recommend keeping compound lifts at 3 hard sets (RIR 1–2), prioritizing your ${getPersonalizedTargets(user).protein}g daily protein target, and telling me if any specific day is missed or time-capped so I can rewrite the week live.`,
+        badge: 'Live Coaching Advice',
+        source: 'Offline Coach Engine',
+        changesSummary: [],
+        proposedWeeklyPlan: null,
+        proposedTodayExercises: null
+      };
+    }
+
+    async function handleTrainerPrompt(userText) {
+      const user = getUser();
+      const cleanText = (userText || '').trim();
+      if (!cleanText) return;
+
+      user.trainerMessages.push({ role: 'user', text: cleanText });
+      saveStore();
+      renderTrainerView();
+
+      const sendBtn = document.getElementById('trainerSendBtn');
+      if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = 'Thinking...'; }
+
+      let replyObj = null;
+
+      if (cloudCfg.geminiKey) {
+        try {
+          const prompt = `You are FitOS Live AI Trainer for ${user.profile.name} (${user.profile.weight}kg, goal: ${user.profile.customGoal || user.profile.goal}, sleep: ${user.sleep}, energy: ${user.energy}).
+Current 7-day plan JSON: ${JSON.stringify(user.weeklyPlan.map(d => ({ day: d.day, short: d.short, focus: d.focus, durationMin: d.durationMin, status: d.status, note: d.note })))}
+Current today's exercises JSON: ${JSON.stringify(user.exercises)}
+User message: "${cleanText}"
+
+Return ONLY valid JSON with this exact schema:
+{
+  "text": "2-3 sentence direct, practical coaching reply",
+  "badge": "Short 3-5 word change summary badge",
+  "changesSummary": ["bullet 1 of exact change", "bullet 2 of exact change"],
+  "proposedWeeklyPlan": [7 objects matching Mon..Sun with keys: day, short, focus, durationMin (number), status ("done"|"scheduled"|"missed"|"adjusted"|"rest"), note],
+  "proposedTodayExercises": null or array of exercises [{ "name": "...", "muscle": "...", "prev": "...", "sets": [{"w": 50, "r": 10, "done": false}] }]
+}`;
+          const aiJson = await callGeminiTextJSON(prompt);
+          if (aiJson && aiJson.text) {
+            // Merge preserved exercises for days where Gemini didn't send exercises
+            let mergedPlan = null;
+            if (Array.isArray(aiJson.proposedWeeklyPlan) && aiJson.proposedWeeklyPlan.length === 7) {
+              mergedPlan = aiJson.proposedWeeklyPlan.map((d, idx) => Object.assign({}, user.weeklyPlan[idx], d, {
+                exercises: user.weeklyPlan[idx].exercises
+              }));
+            }
+            replyObj = {
+              text: aiJson.text,
+              badge: aiJson.badge || 'Gemini Live Plan Update',
+              source: 'Gemini 2.5 Flash Live',
+              changesSummary: Array.isArray(aiJson.changesSummary) ? aiJson.changesSummary : [],
+              proposedWeeklyPlan: mergedPlan,
+              proposedTodayExercises: Array.isArray(aiJson.proposedTodayExercises) && aiJson.proposedTodayExercises.length ? aiJson.proposedTodayExercises : null
+            };
+          }
+        } catch (err) {
+          showToast('Gemini Trainer fallback to offline coach — check API key.');
+        }
+      }
+
+      if (!replyObj) {
+        replyObj = buildOfflineTrainerResponse(cleanText, user);
+      }
+
+      user.trainerMessages.push(Object.assign({ role: 'assistant', applied: false }, replyObj));
+      saveStore();
+      renderTrainerView();
+
+      if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = 'Ask Coach'; }
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function renderAll() {
+      renderHeaderAndNav();
+      renderToday();
+      renderWorkout();
+      renderWorkoutWeeklyGrid();
+      renderTrainerView();
+      renderNutrition();
+      renderPhotoScanPanel();
+      renderBodyPhotoQueue();
+      renderBodyScanPanel();
+      computeAdaptiveTDEE();
+      if (getUser().view === 'adaptive') {
+        renderTrendChart();
+      }
+      if (typeof lucide !== 'undefined') {
+        lucide.createIcons();
+      }
+    }
+
+    // ==================== EVENT LISTENERS ====================
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        getUser().view = btn.dataset.nav;
+        saveStore();
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const user = getUser();
+        user.mode = btn.dataset.mode;
+        user.customCalOverride = null;
+        saveStore();
+        renderAll();
+        showToast(`Switched to ${btn.textContent.trim()}`);
+      });
+    });
+
+    document.querySelectorAll('.sleep-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        getUser().sleep = btn.dataset.sleep;
+        saveStore();
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll('.energy-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        getUser().energy = btn.dataset.energy;
+        saveStore();
+        renderAll();
+      });
+    });
+
+    document.getElementById('goWorkoutQuick').addEventListener('click', () => {
+      getUser().view = 'workout';
+      saveStore();
+      renderAll();
+    });
+
+    document.getElementById('quickGoNutrition').addEventListener('click', () => {
+      getUser().view = 'nutrition';
+      saveStore();
+      renderAll();
+    });
+
+    document.getElementById('quickGoBodyScan').addEventListener('click', () => {
+      getUser().view = 'body';
+      saveStore();
+      renderAll();
+    });
+
+    document.getElementById('openProBtn').addEventListener('click', () => {
+      getUser().view = 'adaptive';
+      saveStore();
+      renderAll();
+    });
+
+    document.getElementById('toggleProSimBtn').addEventListener('click', () => {
+      const user = getUser();
+      user.isPro = !user.isPro;
+      saveStore();
+      renderAll();
+      showToast(user.isPro ? 'FitOS Pro (₹99/mo UPI) unlocked!' : 'Switched back to Free Forever tier');
+    });
+
+    // Account modal triggers
+    document.getElementById('openAccountBtn').addEventListener('click', openAccountModal);
+    document.getElementById('editProfileInlineBtn').addEventListener('click', openAccountModal);
+    document.getElementById('closeAccountModalBtn').addEventListener('click', closeAccountModal);
+    document.getElementById('accountModal').addEventListener('click', (e) => {
+      if (e.target.id === 'accountModal') closeAccountModal();
+    });
+
+    document.getElementById('accTabProfile').addEventListener('click', () => setAccountTab('profile'));
+    document.getElementById('accTabSwitch').addEventListener('click', () => setAccountTab('switch'));
+    document.getElementById('accTabCloud').addEventListener('click', () => setAccountTab('cloud'));
+
+    document.getElementById('profileForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const user = getUser();
+      const oldEmail = user.profile.email;
+      const newEmail = document.getElementById('profEmail').value.trim().toLowerCase();
+
+      user.profile = {
+        name: document.getElementById('profName').value.trim() || 'User',
+        email: newEmail || oldEmail,
+        age: parseInt(document.getElementById('profAge').value, 10) || 25,
+        weight: parseFloat(document.getElementById('profWeight').value) || 70,
+        height: parseInt(document.getElementById('profHeight').value, 10) || 170,
+        gender: document.getElementById('profGender').value,
+        activity: parseFloat(document.getElementById('profActivity').value) || 1.55,
+        goal: document.getElementById('profGoal').value,
+        diet: document.getElementById('profDiet').value,
+        customGoal: document.getElementById('profCustomGoal').value.trim()
+      };
+
+      const effGoal = inferGoalIntentFromText(user.profile.customGoal, user.profile.goal);
+      const modeMap = { cut: 'fatloss', recomp: 'lifter', bulk: 'lifter', hybrid: 'hybrid' };
+      user.mode = modeMap[effGoal] || user.mode;
+      user.customCalOverride = null;
+
+      if (newEmail && newEmail !== oldEmail) {
+        store.accounts[newEmail] = user;
+        delete store.accounts[oldEmail];
+        store.activeEmail = newEmail;
+      }
+
+      saveStore();
+      closeAccountModal();
+      renderAll();
+      showToast(`Personalized plan & custom goal saved for ${user.profile.name}!`);
+    });
+
+    document.getElementById('savedAccountsList').addEventListener('click', (e) => {
+      const btn = e.target.closest('.switch-acc-btn');
+      if (!btn) return;
+      const email = btn.dataset.switchemail;
+      if (store.accounts[email]) {
+        store.activeEmail = email;
+        currentPhotoScan = null;
+        currentBodyScan = null;
+        uploadedBodyPhotos = [];
+        saveStore();
+        closeAccountModal();
+        renderAll();
+        showToast(`Switched account to ${store.accounts[email].profile.name}`);
+      }
+    });
+
+    document.getElementById('newAccountForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('newAccName').value.trim();
+      const email = document.getElementById('newAccEmail').value.trim().toLowerCase();
+      const goal = document.getElementById('newAccGoal').value;
+      const diet = document.getElementById('newAccDiet').value;
+      const customGoal = document.getElementById('newAccCustomGoal').value.trim();
+      if (!name || !email) return;
+
+      store.accounts[email] = createAccountData({ name, email, goal, diet, customGoal });
+      store.accounts[email].meals = [];
+      store.activeEmail = email;
+      currentPhotoScan = null;
+      currentBodyScan = null;
+      uploadedBodyPhotos = [];
+      saveStore();
+      document.getElementById('newAccountForm').reset();
+      closeAccountModal();
+      renderAll();
+      showToast(`Account created & personalized for ${name}!`);
+    });
+
+    document.getElementById('cloudConfigForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      cloudCfg = {
+        geminiKey: document.getElementById('cfgGeminiKey').value.trim(),
+        supaUrl: document.getElementById('cfgSupaUrl').value.trim(),
+        supaKey: document.getElementById('cfgSupaKey').value.trim()
+      };
+      saveCloudCfg();
+      renderAll();
+      showToast('Saved Gemini AI & Supabase cloud settings!');
+    });
+
+    document.getElementById('syncSupabaseNowBtn').addEventListener('click', () => {
+      cloudCfg.supaUrl = document.getElementById('cfgSupaUrl').value.trim();
+      cloudCfg.supaKey = document.getElementById('cfgSupaKey').value.trim();
+      saveCloudCfg();
+      syncUserToSupabase();
+    });
+
+    // Meal Photo Upload Handlers
+    document.getElementById('mealPhotoInput').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const cleanName = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+        runMealPhotoAnalysis(null, ev.target.result, `Photo Scan: ${cleanName || 'Uploaded Meal'}`);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.querySelectorAll('.photo-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        runMealPhotoAnalysis(btn.dataset.photoPreset, null, null);
+      });
+    });
+
+    document.querySelectorAll('.scan-mult-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentPhotoMult = parseFloat(btn.dataset.mult) || 1;
+        renderPhotoScanPanel();
+      });
+    });
+
+    document.getElementById('confirmPhotoLogBtn').addEventListener('click', () => {
+      if (!currentPhotoScan) return;
+      const s = currentPhotoScan;
+      const m = currentPhotoMult;
+      const mi = s.micro || {};
+      const user = getUser();
+      user.meals.push({
+        id: Date.now() + Math.floor(Math.random() * 10000),
+        name: `${m !== 1 ? `${m}× ` : ''}${s.title}`,
+        source: 'Photo Scan',
+        cal: (s.cal || 0) * m,
+        p: (s.p || 0) * m,
+        c: (s.c || 0) * m,
+        f: (s.f || 0) * m,
+        micro: {
+          fiber: (mi.fiber || 0) * m,
+          iron: (mi.iron || 0) * m,
+          calcium: (mi.calcium || 0) * m,
+          vitC: (mi.vitC || 0) * m,
+          b12: (mi.b12 || 0) * m,
+          potassium: (mi.potassium || 0) * m
+        }
+      });
+      saveStore();
+      renderAll();
+      showToast('Photo meal macros & micronutrients added to your log!');
+    });
+
+    // Multi-Photo Body Upload Handlers
+    document.getElementById('bodyPhotoInput').addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+
+      // Remove sample placeholders if user starts uploading real photos
+      uploadedBodyPhotos = uploadedBodyPhotos.filter(p => !p.isSample);
+      const remainingSlots = Math.max(0, 4 - uploadedBodyPhotos.length);
+      const toRead = files.slice(0, remainingSlots);
+
+      if (!toRead.length) {
+        showToast('Maximum 4 body photos reached. Remove one to add another.');
+        return;
+      }
+
+      const angleLabels = ['Front View', 'Side View', 'Back View', 'Extra Angle'];
+      toRead.forEach((file) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const idx = uploadedBodyPhotos.length;
+          uploadedBodyPhotos.push({
+            id: Date.now() + Math.floor(Math.random() * 10000),
+            label: angleLabels[idx] || `Angle ${idx + 1}`,
+            isSample: false,
+            dataUrl: ev.target.result
+          });
+          renderBodyPhotoQueue();
+        };
+        reader.readAsDataURL(file);
+      });
+      e.target.value = '';
+    });
+
+    document.getElementById('bodyPhotoThumbGrid').addEventListener('click', (e) => {
+      const btn = e.target.closest('.rm-body-photo-btn');
+      if (!btn) return;
+      const id = Number(btn.dataset.rmbodyphoto);
+      uploadedBodyPhotos = uploadedBodyPhotos.filter(p => p.id !== id);
+      renderBodyPhotoQueue();
+    });
+
+    document.getElementById('clearBodyPhotosBtn').addEventListener('click', () => {
+      uploadedBodyPhotos = [];
+      currentBodyScan = null;
+      renderBodyPhotoQueue();
+      renderBodyScanPanel();
+    });
+
+    document.getElementById('analyzeMultiBodyBtn').addEventListener('click', () => {
+      if (!uploadedBodyPhotos.length) {
+        showToast('Upload at least 1 body photo first.');
+        return;
+      }
+      analyzeBodyPhotos(null);
+    });
+
+    document.querySelectorAll('.body-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        loadSampleMultiBodySet(btn.dataset.bodyPreset);
+      });
+    });
+
+    document.getElementById('applyBodyPlanBtn').addEventListener('click', () => {
+      if (!currentBodyScan) return;
+      const user = getUser();
+      const { tdee } = getPersonalizedTargets(user);
+      const targetCals = Math.max(1300, tdee + (Number(currentBodyScan.calDelta) || 0));
+
+      user.customCalOverride = targetCals;
+      user.bodyCheckins.unshift({
+        id: Date.now(),
+        date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+        weight: user.profile.weight,
+        photoCount: currentBodyScan.photoCount || Math.max(1, uploadedBodyPhotos.length),
+        condition: currentBodyScan.condition,
+        bfRange: currentBodyScan.bfRange,
+        targetCals
+      });
+      saveStore();
+      renderAll();
+      showToast(`Body check-in saved & ${targetCals} kcal/day applied!`);
+    });
+
+    // Workout swaps
+    document.querySelectorAll('.swap-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const user = getUser();
+        const key = btn.dataset.swap;
+        user.swapMode = key;
+        user.exercises = JSON.parse(JSON.stringify(WORKOUT_TEMPLATES[key].exercises));
+        saveStore();
+        renderAll();
+        showToast(`Swapped to ${WORKOUT_TEMPLATES[key].label}`);
+      });
+    });
+
+    document.getElementById('resetWorkoutBtn').addEventListener('click', () => {
+      getUser().exercises.forEach(ex => ex.sets.forEach(s => { s.done = false; }));
+      stopRestTimer();
+      saveStore();
+      renderAll();
+      showToast('Workout sets reset');
+    });
+
+    document.getElementById('workoutExercisesContainer').addEventListener('click', (e) => {
+      const user = getUser();
+      const checkBtn = e.target.closest('.toggle-set-btn');
+      if (checkBtn) {
+        const exIdx = Number(checkBtn.dataset.ex);
+        const setIdx = Number(checkBtn.dataset.set);
+        const set = user.exercises[exIdx].sets[setIdx];
+        set.done = !set.done;
+        saveStore();
+        renderAll();
+        if (set.done) startRestTimer(restPresetSec);
+        return;
+      }
+
+      const addBtn = e.target.closest('.add-set-btn');
+      if (addBtn) {
+        const exIdx = Number(addBtn.dataset.addset);
+        const sets = user.exercises[exIdx].sets;
+        const last = sets[sets.length - 1] || { w: 20, r: 10 };
+        sets.push({ w: last.w, r: last.r, done: false });
+        saveStore();
+        renderAll();
+      }
+    });
+
+    document.getElementById('workoutExercisesContainer').addEventListener('input', (e) => {
+      const inp = e.target.closest('.set-input');
+      if (!inp) return;
+      const exIdx = Number(inp.dataset.ex);
+      const setIdx = Number(inp.dataset.set);
+      const field = inp.dataset.field;
+      getUser().exercises[exIdx].sets[setIdx][field] = parseFloat(inp.value) || 0;
+      saveStore();
+      renderToday();
+    });
+
+    // Rest timer controls
+    document.querySelectorAll('.rest-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        restPresetSec = Number(btn.dataset.rest);
+        restRemainingSec = restPresetSec;
+        stopRestTimer();
+        document.querySelectorAll('.rest-preset').forEach(b => {
+          b.className = 'rest-preset rounded-md bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-300 hover:bg-slate-700';
+        });
+        btn.className = 'rest-preset rounded-md bg-teal-500/20 border border-teal-500/50 px-2.5 py-1 text-xs font-semibold text-teal-300';
+        updateTimerUI();
+      });
+    });
+
+    document.getElementById('toggleRestBtn').addEventListener('click', () => {
+      if (restRunning) stopRestTimer();
+      else startRestTimer(restRemainingSec > 0 ? restRemainingSec : restPresetSec);
+    });
+
+    document.getElementById('add15RestBtn').addEventListener('click', () => {
+      restRemainingSec += 15;
+      updateTimerUI();
+    });
+
+    // Plate modal
+    function openPlateModal() {
+      const m = document.getElementById('plateModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      updatePlateCalc();
+    }
+    function closePlateModal() {
+      const m = document.getElementById('plateModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    document.getElementById('openPlateModalBtn').addEventListener('click', openPlateModal);
+    document.getElementById('quickGoPlate').addEventListener('click', openPlateModal);
+    document.getElementById('closePlateModalBtn').addEventListener('click', closePlateModal);
+    document.getElementById('plateModal').addEventListener('click', (e) => {
+      if (e.target.id === 'plateModal') closePlateModal();
+    });
+    document.getElementById('plateTargetKg').addEventListener('input', updatePlateCalc);
+
+    // Nutrition form & delegation
+    document.getElementById('quickMealForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('quickMealInput');
+      parseAndLogMealText(input.value);
+      input.value = '';
+    });
+
+    document.querySelectorAll('.sample-meal-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('quickMealInput').value = btn.dataset.sample;
+        parseAndLogMealText(btn.dataset.sample);
+        document.getElementById('quickMealInput').value = '';
+      });
+    });
+
+    document.getElementById('staplesGrid').addEventListener('click', (e) => {
+      const btn = e.target.closest('.staple-btn');
+      if (!btn) return;
+      const food = INDIAN_FOOD_DB.find(f => f.key === btn.dataset.foodkey);
+      if (!food) return;
+      getUser().meals.push({
+        id: Date.now() + Math.floor(Math.random() * 10000),
+        name: `1 × ${food.name}`,
+        source: 'Quick Log',
+        cal: food.cal,
+        p: food.p,
+        c: food.c,
+        f: food.f,
+        micro: Object.assign({}, food.micro)
+      });
+      saveStore();
+      renderAll();
+      showToast(`Added ${food.name}`);
+    });
+
+    document.getElementById('mealLogList').addEventListener('click', (e) => {
+      const btn = e.target.closest('.del-meal-btn');
+      if (!btn) return;
+      const id = Number(btn.dataset.delmeal);
+      const user = getUser();
+      user.meals = user.meals.filter(m => m.id !== id);
+      saveStore();
+      renderAll();
+    });
+
+    document.getElementById('clearMealsBtn').addEventListener('click', () => {
+      getUser().meals = [];
+      saveStore();
+      renderAll();
+      showToast('Cleared today’s food log');
+    });
+
+    // TDEE inputs
+    ['tdeeWeightStart', 'tdeeWeightEnd', 'tdeeAvgIntake', 'tdeeGoal'].forEach(id => {
+      document.getElementById(id).addEventListener('input', computeAdaptiveTDEE);
+    });
+
+    document.getElementById('applyTdeeBtn').addEventListener('click', () => {
+      const nextTarget = computeAdaptiveTDEE();
+      getUser().customCalOverride = nextTarget;
+      saveStore();
+      renderAll();
+      showToast(`Applied ${nextTarget} kcal/day target to Today!`);
+    });
+
+
+    // ==================== AI TRAINER & WEEKLY PLAN EVENTS ====================
+    const quickGoTrainerBtn = document.getElementById('quickGoTrainer');
+    if (quickGoTrainerBtn) {
+      quickGoTrainerBtn.addEventListener('click', () => {
+        getUser().view = 'trainer';
+        saveStore();
+        renderAll();
+      });
+    }
+
+    document.getElementById('wkSubTabSession').addEventListener('click', () => {
+      getUser().workoutSubTab = 'session';
+      saveStore();
+      renderWorkoutWeeklyGrid();
+    });
+
+    document.getElementById('wkSubTabWeek').addEventListener('click', () => {
+      getUser().workoutSubTab = 'week';
+      saveStore();
+      renderWorkoutWeeklyGrid();
+    });
+
+    document.getElementById('workoutAskTrainerBtn').addEventListener('click', () => {
+      getUser().view = 'trainer';
+      saveStore();
+      renderAll();
+    });
+
+    function resetUserWeeklyPlan() {
+      const user = getUser();
+      user.weeklyPlan = createDefaultWeeklyPlan();
+      saveStore();
+      renderAll();
+      showToast('Weekly training split reset to default Mon–Sun schedule.');
+    }
+
+    document.getElementById('wkResetWeekBtn').addEventListener('click', resetUserWeeklyPlan);
+    document.getElementById('trainerResetWeekBtn').addEventListener('click', resetUserWeeklyPlan);
+
+    document.getElementById('workoutWeeklyGrid').addEventListener('click', (e) => {
+      const user = getUser();
+      const loadBtn = e.target.closest('.wk-load-day-btn');
+      if (loadBtn) {
+        const day = user.weeklyPlan[Number(loadBtn.dataset.loadday)];
+        if (day && day.exercises && day.exercises.length) {
+          user.exercises = JSON.parse(JSON.stringify(day.exercises));
+          user.workoutSubTab = 'session';
+          saveStore();
+          renderAll();
+          showToast(`Loaded ${day.day} (${day.focus}) into Today's Logger!`);
+        }
+        return;
+      }
+      const doneBtn = e.target.closest('.wk-done-day-btn');
+      if (doneBtn) {
+        const day = user.weeklyPlan[Number(doneBtn.dataset.markdone)];
+        if (day) {
+          day.status = 'done';
+          saveStore();
+          renderAll();
+          showToast(`Marked ${day.day} as Done!`);
+        }
+        return;
+      }
+      const missBtn = e.target.closest('.wk-miss-day-btn');
+      if (missBtn) {
+        const day = user.weeklyPlan[Number(missBtn.dataset.markmissed)];
+        if (day) {
+          day.status = 'missed';
+          user.view = 'trainer';
+          saveStore();
+          renderAll();
+          handleTrainerPrompt(`I missed ${day.focus} on ${day.day}. Customize my entire week's training plan based on this.`);
+        }
+      }
+    });
+
+    document.getElementById('trainerWeeklyList').addEventListener('click', (e) => {
+      const user = getUser();
+      const missBtn = e.target.closest('.tr-quick-miss');
+      if (missBtn) {
+        const day = user.weeklyPlan[Number(missBtn.dataset.trmiss)];
+        if (day) {
+          day.status = 'missed';
+          saveStore();
+          renderAll();
+          handleTrainerPrompt(`I missed ${day.focus} on ${day.day}. Customize my entire week's training plan based on this.`);
+        }
+        return;
+      }
+      const loadBtn = e.target.closest('.tr-quick-load');
+      if (loadBtn) {
+        const day = user.weeklyPlan[Number(loadBtn.dataset.trload)];
+        if (day && day.exercises && day.exercises.length) {
+          user.exercises = JSON.parse(JSON.stringify(day.exercises));
+          user.workoutSubTab = 'session';
+          user.view = 'workout';
+          saveStore();
+          renderAll();
+          showToast(`Opened ${day.day} (${day.focus}) in Workout Logger!`);
+        }
+      }
+    });
+
+    document.querySelectorAll('.trainer-quick-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        handleTrainerPrompt(btn.dataset.prompt);
+      });
+    });
+
+    document.getElementById('trainerChatForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('trainerInput');
+      const val = input.value.trim();
+      if (!val) return;
+      input.value = '';
+      handleTrainerPrompt(val);
+    });
+
+    document.getElementById('trainerChatLog').addEventListener('click', (e) => {
+      const applyBtn = e.target.closest('.apply-trainer-plan-btn');
+      if (!applyBtn) return;
+      const idx = Number(applyBtn.dataset.applymsg);
+      const user = getUser();
+      const msg = user.trainerMessages[idx];
+      if (!msg || msg.applied) return;
+
+      if (Array.isArray(msg.proposedWeeklyPlan) && msg.proposedWeeklyPlan.length === 7) {
+        user.weeklyPlan = JSON.parse(JSON.stringify(msg.proposedWeeklyPlan));
+      }
+      if (Array.isArray(msg.proposedTodayExercises) && msg.proposedTodayExercises.length > 0) {
+        user.exercises = JSON.parse(JSON.stringify(msg.proposedTodayExercises));
+      }
+      msg.applied = true;
+      saveStore();
+      renderAll();
+      showToast('AI Trainer changes applied live to your Weekly Plan & Workout Logger!');
+    });
+
+    document.getElementById('clearTrainerChatBtn').addEventListener('click', () => {
+      getUser().trainerMessages = [];
+      saveStore();
+      renderTrainerView();
+    });
+
+    document.getElementById('trainerConfigKeyBtn').addEventListener('click', () => {
+      openAccountModal('cloud');
+    });
+
+    // Init
+    updateTimerUI();
+    renderAll();
+  </script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
