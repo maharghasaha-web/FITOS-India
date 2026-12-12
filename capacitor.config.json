@@ -1,0 +1,8 @@
+{
+  "appId": "in.fitos.app",
+  "appName": "FitOS India",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true
+  }
+}
